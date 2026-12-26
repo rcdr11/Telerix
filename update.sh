@@ -76,9 +76,11 @@ fi
 previous="$(git rev-parse HEAD)"
 git merge --ff-only --quiet "$latest" || die "Die neue Version lässt sich nicht per Fast-Forward übernehmen (eigene Commits?)."
 
-# 4. Bauen – bei Fehler Code zurücksetzen, laufender Container bleibt unverändert
+# 4. Bauen – bei Fehler Code zurücksetzen, laufender Container bleibt unverändert.
+# Ohne Cache, sonst übernimmt Docker die Pakete vom letzten Bau und
+# Sicherheitsupdates von Alpine kämen nicht an.
 echo "Baue Image..."
-if ! docker compose build; then
+if ! docker compose build --no-cache; then
    git reset --quiet --hard "$previous"
    die "Build fehlgeschlagen. Code auf den vorherigen Stand zurückgesetzt, der Container läuft unverändert weiter."
 fi

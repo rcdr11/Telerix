@@ -38,8 +38,11 @@ Im Container laufen unter supervisord: Asterisk (als `asterisk`), PHP-FPM (als `
 - **Warum nicht exakt?** Alpine hält in einem Release-Zweig nur die neueste Version eines Pakets vor. Bis
   0.05-mod waren die Versionen exakt festgelegt; jedes Paket-Update bei Alpine machte Telerix dann unbaubar, bis das
   Dockerfile angepasst und ein Release erstellt war (so geschehen mit nginx `1.30.4-r1` → `1.30.6-r0`). Jetzt
-  kommen Korrektur- und Sicherheitsupdates beim nächsten Neubau (`./update.sh` oder `docker compose up -d --build`)
-  automatisch mit. Größere Sprünge, etwa Asterisk 23 oder PHP 8.5, gibt es nur durch eine Änderung im Dockerfile.
+  kommen Korrektur- und Sicherheitsupdates beim nächsten Neubau ohne Cache automatisch mit: bei jedem Update mit
+  `./update.sh`, von Hand mit `docker compose build --no-cache && docker compose up -d`. Mit `--build` allein
+  verwendet Docker die Pakete vom letzten Bau weiter. Das gilt auch für die Grundpakete des Basis-Images
+  (`apk upgrade` im Dockerfile). Größere Sprünge, etwa Asterisk 23 oder PHP 8.5, gibt es nur durch eine Änderung im
+  Dockerfile.
 - Welche Versionen gerade aktuell sind, zeigt:
   `docker run --rm alpine:3.24.2 sh -c "apk update -q && apk policy asterisk php84 nginx"`
 

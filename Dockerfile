@@ -19,7 +19,10 @@ ARG ASTERISK_SERIES=22
 # CVE-2026-109618 und CVE-2026-109619 ("PHP2Shell"), älter darf es nie sein.
 ARG PHP_MIN=8.4.27
 
-RUN apk add --no-cache \
+# "apk upgrade" zuerst: Die Grundpakete (musl, busybox, OpenSSL ...) stecken im
+# festgelegten Basis-Image und blieben sonst auf dessen altem Stand.
+RUN apk upgrade --no-cache \
+ && apk add --no-cache \
       "asterisk~${ASTERISK_SERIES}" \
       "asterisk-sounds-en~${ASTERISK_SERIES}" \
       "php84>=${PHP_MIN}" \
