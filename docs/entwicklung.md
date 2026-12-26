@@ -55,6 +55,17 @@ Update oder eine Neuinstallation bei Nutzern scheitert.
 - Ohne Aktivität im Repository schaltet GitHub geplante Läufe nach 60 Tagen ab und kündigt das vorher per Mail an.
   Dann unter *Actions* wieder einschalten.
 
+## Sicherheitsprüfung auf GitHub
+
+`.github/workflows/sicherheit.yml` läuft bei jeder Änderung am Standard-Branch, bei Pull Requests und jeden Montag:
+
+- **Semgrep** durchsucht den eigenen Code (vor allem PHP) nach unsicheren Mustern.
+- **Trivy** baut das Image und gleicht die installierten Alpine-Pakete mit den bekannten Sicherheitslücken ab.
+
+Funde stehen unter *Security → Code scanning*, sichtbar nur mit Schreibrecht. Fehlalarme dort mit Begründung
+schließen (*Dismiss alert*), dann tauchen sie nicht wieder auf. Der Lauf schlägt fehl, wenn ein Paket eine schwere
+Lücke hat, für die es schon eine Korrektur gibt. Semgrep-Funde allein lassen ihn nicht fehlschlagen.
+
 ## Tests
 
 Bei laufendem Container, im Telerix-Ordner:
