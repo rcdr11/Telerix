@@ -79,17 +79,17 @@
      <?= csrf_field() ?>
      <button type="submit" class="w3-button w3-dark-gray">Jetzt aktualisieren</button>
    </form>
-   <p class="hint">Das Update beginnt erst, wenn niemand mehr anruft. Startet die neue Version nicht richtig,
+   <p class="hint">Das Update beginnt erst, wenn niemand mehr anruft. Vorher werden die Daten gesichert. Startet die neue Version nicht richtig,
       kehrt Telerix zur vorherigen zur&uuml;ck.</p>
 <?php elseif (!$dienst): ?>
    <h5>So wird aktualisiert</h5>
    <p>Auf dem Rechner, auf dem Telerix l&auml;uft, im Telerix-Ordner ausf&uuml;hren (unter Windows in Git Bash):</p>
    <pre>./update.sh</pre>
+   <p class="hint">Das Skript legt vorher eine Sicherung des Datenvolumes an, holt die neue Version,
+      baut das Image neu und startet den Container. Laufende Anrufe werden dabei getrennt.</p>
    <p class="hint">Auf einem Linux-Server l&auml;sst sich hier auch ein Update-Knopf einschalten. Dazu dort einmal
       <i>sudo ./update-dienst.sh einrichten</i> ausf&uuml;hren.</p>
 <?php endif; ?>
-   <p class="hint">Das Skript legt vorher eine Sicherung des Datenvolumes an, holt die neue Version,
-      baut das Image neu und startet den Container. Laufende Anrufe werden dabei getrennt.</p>
   </div>
  </div>
 <?php endif; ?>
