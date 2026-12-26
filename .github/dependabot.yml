@@ -1,0 +1,37 @@
+# Dependabot sucht jede Woche nach neuen Versionen und schlägt sie als Pull
+# Request vor. Übernommen wird nichts von allein: Vorher laufen "Build und
+# Rauchtest" und "Sicherheitsprüfung", dann entscheidet ein Mensch.
+version: 2
+updates:
+  # Basis-Image im Dockerfile
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:23"
+      timezone: Europe/Berlin
+    commit-message:
+      prefix: "Basis-Image"
+    ignore:
+      # Nur Korrekturversionen (3.24.4 -> 3.24.5). Ein neuer Zweig wie 3.25
+      # bringt andere Reihen von PHP, Asterisk und nginx mit und braucht eine
+      # Umstellung von Hand.
+      - dependency-name: alpine
+        update-types:
+          - version-update:semver-minor
+          - version-update:semver-major
+
+  # Fremde Actions in .github/workflows
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:23"
+      timezone: Europe/Berlin
+    commit-message:
+      prefix: "Actions"
+    groups:
+      actions:
+        patterns: ["*"]

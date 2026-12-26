@@ -20,12 +20,14 @@ export MSYS_NO_PATHCONV=1
 
 REMOTE="${TELERIX_UPDATE_REMOTE:-origin}"
 PROJECT="telerix"
-BACKUP_IMAGE="alpine:3.24.2@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6"
+# Dasselbe Basis-Image wie im Dockerfile
+BACKUP_IMAGE="$(sed -n 's/^FROM \(alpine:[^ ]*\).*/\1/p' Dockerfile | head -n 1)"
 YES=0
 [ "${1:-}" = "-y" ] && YES=1
 
 die() { echo "Fehler: $*" >&2; exit 1; }
 
+[ -n "$BACKUP_IMAGE" ] || die "Kein Alpine-Image im Dockerfile gefunden."
 command -v git >/dev/null || die "git ist nicht installiert."
 command -v docker >/dev/null || die "docker ist nicht installiert oder nicht im PATH."
 
