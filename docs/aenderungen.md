@@ -103,6 +103,11 @@ der Container läuft mit `cap_drop: ALL` (plus den zum Start nötigen Fähigkeit
 - Ab 0.07-mod: Das Webinterface wartet bei einem hängenden Stream nicht mehr ewig auf mpg123 (Qualität des
   Streams, Hörprobe): nach der Zeitüberschreitung wird hart beendet
 - Ab 0.07-mod: Neue Tests `tests/stream-test.sh` (hängender und stiller Stream) und `tests/log-test.sh`
+- **Ab 0.08-mod: Sicherheitsupdates der Grundpakete.** Basis-Image Alpine 3.24.4, und beim Bauen werden auch dessen
+  Grundpakete (OpenSSL, musl, BusyBox, zlib) aktualisiert. Bisher blieben sie auf dem Stand des Basis-Images.
+- Ab 0.08-mod: `update.sh` baut ohne Cache, damit Paket-Updates von Alpine sicher ankommen
+- Ab 0.08-mod: Sicherheitsprüfung mit Semgrep und Trivy auf GitHub, Dependabot für Basis-Image und Actions, Rauchtest
+  bei jedem Pull Request, siehe [Entwicklung](entwicklung.md#sicherheitsprüfung-auf-github)
 
 ## Bekannte Einschränkungen
 
