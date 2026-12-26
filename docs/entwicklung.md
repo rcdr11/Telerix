@@ -84,6 +84,8 @@ tests/stream-test.sh   # Wächter der Wartemusik: Server sendet nicht mehr, häl
                        # digitale Stille; Anzeige auf der Startseite (etwa 5 min)
 tests/log-test.sh      # Log-Rotation, keine messages.log, Zusammenfassung der SIP-Scanner, Healthcheck nicht im
                        # nginx-Log, Aufräumen beim Start (startet Telerix einmal neu)
+tests/update-dienst-test.sh  # Update-Knopf mit nachgebildetem Repository: Update, Baufehler, defekte Version
+                       # (baut Telerix mehrmals neu, nur auf einer Testinstallation)
 ```
 
 **Achtung:** `smoke-test.sh`, `sip-test.sh`, `ui-test.sh` und `stream-test.sh` überschreiben Stream-Adresse, SIP-Daten, Ansage und Nummernliste

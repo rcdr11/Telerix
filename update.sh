@@ -18,6 +18,12 @@ cd "$(dirname "$0")"
 # Git Bash: keine Pfadumwandlung für docker-Argumente
 export MSYS_NO_PATHCONV=1
 
+# Nicht zweimal gleichzeitig (von Hand, Update-Knopf, Zeitplan)
+if command -v flock >/dev/null; then
+   exec 9> .update.lock
+   flock -n 9 || { echo "Fehler: Es läuft bereits ein Update." >&2; exit 1; }
+fi
+
 REMOTE="${TELERIX_UPDATE_REMOTE:-origin}"
 PROJECT="telerix"
 # Dasselbe Basis-Image wie im Dockerfile

@@ -3,3 +3,6 @@ secrets/
 backups/
 .env
 docker-compose.override.yml
+# Sperre und Protokoll der Update-Skripte
+.update.lock
+update-dienst.log

@@ -53,9 +53,27 @@ Das Skript zeigt die Änderungen, fragt nach und dann:
 
 Mit `./update.sh -y` läuft es ohne Rückfrage.
 
-**Warum kein Update-Knopf im Webinterface?** Damit sich Telerix selbst ersetzen könnte, bräuchte der Container
-Zugriff auf Docker. Das entspricht Administratorrechten auf dem ganzen Rechner, und jede Lücke im Webinterface
-würde dann wieder zum Vollzugriff führen.
+### Update-Knopf im Webinterface
+
+Auf einem Linux-Server mit systemd lässt sich auf der Seite **Updates** ein Knopf einschalten, einmalig im
+Telerix-Ordner:
+
+```sh
+sudo ./update-dienst.sh einrichten
+```
+
+Bei einer neuen Version erscheint dort dann **Jetzt aktualisieren**. Das Update beginnt, sobald niemand mehr anruft
+(höchstens 3 Stunden Wartezeit), und läuft wie `./update.sh`. Bis dahin lässt es sich zurücknehmen. Startet die neue
+Version nicht richtig, kehrt Telerix zur vorherigen zurück. Aktualisiert wird nur Telerix, nicht der Server.
+
+- Protokoll des letzten Updates: `./update-dienst.sh status`
+- Knopf abschalten: `sudo ./update-dienst.sh entfernen`
+
+**Wie ist das abgesichert?** Damit sich Telerix selbst ersetzen könnte, bräuchte der Container Zugriff auf Docker.
+Das entspricht Administratorrechten auf dem ganzen Rechner. Deshalb hinterlegt das Webinterface nur den *Wunsch* nach
+einem Update. Ein Dienst außerhalb des Containers bemerkt ihn und startet `update.sh`. Er wertet nur aus, *ob* ein
+Update gewünscht ist. Wer in das Webinterface eindringt, könnte also höchstens ein Update auf die neueste
+veröffentlichte Version auslösen. Der Telerix-Ordner sollte root gehören, weil der Dienst als root läuft.
 
 **Hinweise:**
 
