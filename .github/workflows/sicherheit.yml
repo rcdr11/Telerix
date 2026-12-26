@@ -1,0 +1,121 @@
+# Sucht automatisch nach Sicherheitslücken:
+#
+# - Semgrep durchsucht den eigenen Code (vor allem PHP) nach unsicheren
+#   Mustern, z. B. ungeprüfte Eingaben in Systembefehlen.
+# - Trivy baut das Image und gleicht die installierten Alpine-Pakete mit den
+#   bekannten Sicherheitslücken ab.
+#
+# Funde stehen unter "Security" -> "Code scanning" und sind dort nur für
+# Personen mit Schreibrecht sichtbar. Das Protokoll eines Laufs ist dagegen
+# öffentlich, deshalb werden dort keine Einzelheiten ausgegeben.
+#
+# Der Lauf schlägt fehl (und GitHub schickt eine Mail), wenn ein Paket eine
+# schwere Lücke hat, für die es schon eine Korrektur gibt, oder wenn die
+# Prüfung selbst nicht funktioniert. Semgrep-Funde lassen ihn nicht
+# fehlschlagen, weil Fehlalarme darunter sein können.
+#
+# Fremde Actions sind auf eine feste Prüfsumme gesetzt, nicht auf eine
+# Versionsnummer: Versions-Tags lassen sich nachträglich austauschen (so
+# geschehen im März 2026 bei trivy-action).
+name: Sicherheitsprüfung
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  schedule:
+    # Montags um 04:41 UTC (nicht zur vollen Stunde, siehe build.yml)
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sicherheit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  semgrep:
+    name: Eigener Code (Semgrep)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Semgrep installieren
+        run: pipx install semgrep==1.190.0
+
+      - name: Code prüfen
+        run: |
+          semgrep scan --metrics=off --quiet \
+            --config p/php \
+            --config p/security-audit \
+            --config p/python \
+            --config p/javascript \
+            --config p/dockerfile \
+            --config p/github-actions \
+            --sarif --output semgrep.sarif > /dev/null
+          echo "Geprüft, Zahl der Funde: $(jq '[.runs[].results[]] | length' semgrep.sarif)"
+
+      # Bei Pull Requests aus fremden Forks fehlt das Recht zum Hochladen
+      - name: Funde an GitHub übergeben
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep
+
+  trivy:
+    name: Pakete im Image (Trivy)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Image bauen
+        run: docker build --pull --tag telerix:pruefung .
+
+      - name: Pakete prüfen
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: telerix:pruefung
+          scanners: vuln
+          ignore-unfixed: true
+          format: sarif
+          output: trivy.sarif
+
+      - name: Funde an GitHub übergeben
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy.sarif
+          category: trivy
+
+      - name: Bei schweren, behebbaren Lücken fehlschlagen
+        run: |
+          # Schweregrad 7.0 und höher entspricht "hoch" und "kritisch"
+          schwer="$(jq '
+            [.runs[]
+             | ([.tool.driver.rules[]?
+                 | select((.properties["security-severity"] // "0" | tonumber) >= 7)
+                 | .id]) as $ids
+             | .results[]
+             | select(.ruleId as $r | $ids | index($r))]
+            | length' trivy.sarif)"
+          gesamt="$(jq '[.runs[].results[]] | length' trivy.sarif)"
+          echo "Funde: $gesamt, davon schwer: $schwer"
+          if [ "$schwer" -gt 0 ]; then
+            echo "::error::$schwer schwere Lücke(n) in Paketen, Einzelheiten unter Security -> Code scanning"
+            exit 1
+          fi
