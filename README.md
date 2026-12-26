@@ -2,7 +2,7 @@
 
 > **Veränderte Version** von [Telerix 0.02 von Benjamin Hedert](https://github.com/beni1993/Telerix).
 > Sicherheitslücken geschlossen, Asterisk auf PJSIP umgestellt, Betrieb in Docker.
-> Fehler dieser Version bitte nicht im Original-Repository melden. Version: **0.08-mod**.
+> Fehler dieser Version bitte nicht im Original-Repository melden. Version: **0.09-mod**.
 
 Telerix macht einen Internetradio-Stream (Icecast, MP3), zum Beispiel einen Gottesdienst, **per Telefon hörbar**.
 Wer die Nummer anruft, hört eine Begrüßungsansage und danach den Stream. Eingestellt wird alles in einem
@@ -52,7 +52,8 @@ Danach die Nummer anrufen: Nach der Ansage läuft der Stream.
 - **Sicherung:** Auf der Seite *Sicherung* die Konfiguration als verschlüsselte Datei herunterladen. Das
   Backup-Passwort gut aufbewahren, ohne es lässt sich die Sicherung nicht einspielen. Die Datei `.env` ist
   nicht enthalten.
-- **Updates:** Die Seite *Updates* zeigt, ob es eine neue Version gibt. Aktualisiert wird mit `./update.sh`.
+- **Updates:** Die Seite *Updates* zeigt, ob es eine neue Version gibt. Aktualisiert wird mit `./update.sh` oder,
+  auf Linux-Servern, mit dem [Update-Knopf](docs/sicherung-und-updates.md#update-knopf-im-webinterface).
 - **Kein Ton beim Anrufer?** Auf einem Server hinter NAT muss die öffentliche Adresse eingetragen werden
   (*Konfiguration → Öffentliche Adresse*), siehe [Kein Ton beim Anrufer](docs/konfiguration.md#kein-ton-beim-anrufer).
 

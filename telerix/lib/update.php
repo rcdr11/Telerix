@@ -6,7 +6,8 @@
  * ("besitzer/repository") ab und vergleicht es mit TELERIX_VERSION.
  * Das Webinterface aktualisiert sich bewusst nicht selbst: Dafür bräuchte
  * der Container Zugriff auf Docker, und der entspricht Root-Rechten auf dem
- * Rechner. Das Update wird mit update.sh auf dem Rechner gestartet.
+ * Rechner. Das Update wird mit update.sh auf dem Rechner gestartet, von Hand
+ * oder über den Knopf und update-dienst.sh (siehe update_wish.php).
  */
 declare(strict_types=1);
 

@@ -108,6 +108,10 @@ der Container läuft mit `cap_drop: ALL` (plus den zum Start nötigen Fähigkeit
 - Ab 0.08-mod: `update.sh` baut ohne Cache, damit Paket-Updates von Alpine sicher ankommen
 - Ab 0.08-mod: Sicherheitsprüfung mit Semgrep und Trivy auf GitHub, Dependabot für Basis-Image und Actions, Rauchtest
   bei jedem Pull Request, siehe [Entwicklung](entwicklung.md#sicherheitsprüfung-auf-github)
+- **Ab 0.09-mod: Update-Knopf** auf der Seite *Updates* (Linux mit systemd, einmal einrichten). Das Webinterface
+  hinterlegt nur den Wunsch, ausgeführt wird er außerhalb des Containers, siehe
+  [Update-Knopf](sicherung-und-updates.md#update-knopf-im-webinterface)
+- Ab 0.09-mod: `update.sh` läuft nicht mehr zweimal gleichzeitig
 
 ## Bekannte Einschränkungen
 

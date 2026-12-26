@@ -282,6 +282,24 @@ check "Nach dem Einspielen weiter angemeldet" 'page start.php | grep -q "Asteris
 
 echo "== Updates"
 check "Update-Seite erreichbar" 'page update.php | grep -q "Installierte Version"'
+S=/var/lib/telerix/state
+in_container "rm -f $S/update-dienst $S/update-wunsch $S/update-stand"
+check "Update-Knopf ohne Token abgelehnt (403)" '[ "$(status -X POST "$BASE/update_now.php")" = 403 ]'
+check "Update-Knopf per GET abgelehnt (405)" '[ "$(status "$BASE/update_now.php")" = 405 ]'
+check "Update-Knopf ohne Anmeldung: Weiterleitung" '[ "$(curl -s -o /dev/null -w "%{http_code}" -X POST "$BASE/update_now.php")" = 303 ]'
+t="$(token update.php)"
+status --data-urlencode "csrf=$t" "$BASE/update_now.php" >/dev/null
+check "Ohne Dienst wird kein Wunsch hinterlegt" '! in_container "test -e $S/update-wunsch"'
+check "Ohne Dienst kommt ein Hinweis" 'page update.php | grep -q "Update-Dienst ist auf dem Rechner nicht eingerichtet"'
+in_container "su -s /bin/sh telerix -c ': > $S/update-dienst'"
+status --data-urlencode "csrf=$t" "$BASE/update_now.php" >/dev/null
+check "Wunsch hinterlegt (600 telerix)" '[ "$(in_container "stat -c %a:%U $S/update-wunsch" | tr -d "\r")" = 600:telerix ]'
+check "Wunsch wird angezeigt" 'page update_progress.php | grep -q "beginnt gleich"'
+status --data-urlencode "csrf=$t" "$BASE/update_cancel.php" >/dev/null
+check "Wunsch zurückgenommen" '! in_container "test -e $S/update-wunsch"'
+in_container "printf '{\"status\":\"fertig\",\"zeit\":1700000000,\"von\":\"<b>x\",\"nach\":\"v2\"}' > $S/update-stand; chown telerix $S/update-stand"
+check "Rückmeldung angezeigt, HTML maskiert" 'page update.php | grep -q "erfolgreich: &lt;b&gt;x"'
+in_container "rm -f $S/update-dienst $S/update-wunsch $S/update-stand"
 
 echo "== Asterisk-Neustart über das Webinterface"
 t="$(token start.php)"
