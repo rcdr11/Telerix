@@ -330,6 +330,25 @@ status --data-urlencode "csrf=$t" --data-urlencode "telerix_user=$USER" --data-u
 check "Eigene Sitzung bleibt angemeldet" '[ "$(status "$BASE/start.php")" = 200 ]'
 check "Zweite Sitzung ist abgemeldet" '[ "$(status2 "$BASE/start.php")" = 303 ]'
 
+echo "== Zugangsdaten ändern sich während einer Anmeldung"
+# Ein absichtlich langsamer Hash desselben Passworts hält die Anmeldung einige
+# Sekunden in der Prüfung. Währenddessen kommen die bisherigen Zugangsdaten zurück.
+ADMIN=/var/lib/telerix/config/admin.json
+JAR3="$TMP/cookies3"
+t="$(curl -s -b "$JAR3" -c "$JAR3" "$BASE/index.php" | grep -o 'name="csrf" value="[0-9a-f]*"' | head -1 | sed 's/.*value="//;s/"//')"
+in_container "cp -p $ADMIN $ADMIN.test && php84 -r '\$a = json_decode(file_get_contents(\$argv[1]), true); \$a[\"hash\"] = password_hash(\$argv[2], PASSWORD_BCRYPT, [\"cost\" => 16]); file_put_contents(\$argv[1], json_encode(\$a));' $ADMIN '$PASS'"
+curl -s -o /dev/null -w '%{redirect_url}' -b "$JAR3" -c "$JAR3" --data-urlencode "csrf=$t" --data-urlencode "tuser=$USER" \
+   --data-urlencode "tpass=$PASS" "$BASE/login.php" > "$TMP/login3" &
+login=$!
+sleep 0.5
+in_container "mv $ADMIN.test $ADMIN"
+during=0; kill -0 "$login" 2>/dev/null && during=1
+wait "$login"
+check "Änderung fiel in die laufende Anmeldung" '[ "$during" = 1 ]'
+check "Passwort wurde dabei als richtig erkannt" 'grep -q "/start.php$" "$TMP/login3"'
+check "Diese Anmeldung gilt nicht" '[ "$(curl -s -o /dev/null -w "%{http_code}" -b "$JAR3" "$BASE/start.php")" = 303 ]'
+check "Bestehende Sitzung gilt weiter" '[ "$(status "$BASE/start.php")" = 200 ]'
+
 echo "== Logout und Drosselung"
 t="$(token start.php)"
 curl -s -o /dev/null -b "$JAR" -c "$JAR" --data-urlencode "csrf=$t" "$BASE/logout.php"
