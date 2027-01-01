@@ -16,7 +16,7 @@
    } else {
       admin_save($user, $new);
       /* Neue Session-ID nach Änderung der Zugangsdaten */
-      login_session($user);
+      login_session($user, admin_fingerprint());
       flash('ok', 'Zugangsdaten wurden geändert.');
    }
 

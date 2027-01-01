@@ -33,8 +33,8 @@ Im Container laufen unter supervisord: Asterisk (als `asterisk`), PHP-FPM (als `
   schlägt Dependabot als Pull Request vor (`.github/dependabot.yml`), ein neuer Zweig wie 3.25 bleibt Handarbeit.
   Alpine 3.24 bekommt Sicherheitsupdates voraussichtlich bis 2028.
 - Pakete sind nur auf ihre **Versionsreihe** festgelegt, z. B. `nginx~1.30` (jede 1.30.x) und `asterisk~22`
-  (LTS-Reihe, Sicherheitsupdates bis voraussichtlich 2029). Für PHP gilt eine **Mindestversion**, `php84>=8.4.27`,
-  weil ältere Versionen CVE-2026-109618 und CVE-2026-109619 enthalten.
+  (LTS-Reihe, Sicherheitsupdates bis voraussichtlich 2029). Für PHP gilt eine **Mindestversion**, `php84>=8.4.29`,
+  weil ältere Versionen bekannte Sicherheitslücken enthalten (u. a. CVE-2026-109618 und CVE-2026-109619).
 - **Warum nicht exakt?** Alpine hält in einem Release-Zweig nur die neueste Version eines Pakets vor. Bis
   0.05-mod waren die Versionen exakt festgelegt; jedes Paket-Update bei Alpine machte Telerix dann unbaubar, bis das
   Dockerfile angepasst und ein Release erstellt war (so geschehen mit nginx `1.30.4-r1` → `1.30.6-r0`). Jetzt

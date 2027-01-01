@@ -68,18 +68,36 @@ function admin_verify(string $user, string $password): bool
    return $userOk && $passOk;
 }
 
-function is_logged_in(): bool
+/* Kennung der geltenden Zugangsdaten (Benutzer und Passwort-Hash) oder null */
+function admin_fingerprint(): ?string
 {
-   return ($_SESSION['status'] ?? null) === 'logged in';
+   $a = admin_load();
+   return $a === null ? null : hash('sha256', $a['user'] . "\0" . $a['hash']);
 }
 
-function login_session(string $user): void
+/*
+ * Angemeldet ist nur, wer sich mit den geltenden Zugangsdaten angemeldet
+ * hat: Werden sie geändert, zurückgesetzt oder aus einer Sicherung
+ * eingespielt, enden alle anderen Sitzungen.
+ */
+function is_logged_in(): bool
+{
+   $current = admin_fingerprint();
+   return ($_SESSION['status'] ?? null) === 'logged in'
+      && $current !== null
+      && is_string($_SESSION['cred'] ?? null)
+      && hash_equals($current, $_SESSION['cred']);
+}
+
+/* $cred: admin_fingerprint() der Zugangsdaten, für die die Anmeldung gilt */
+function login_session(string $user, ?string $cred): void
 {
    /* Neue Session-ID gegen Session-Fixation, neues CSRF-Token. */
    session_regenerate_id(true);
    unset($_SESSION['csrf']);
    $_SESSION['status'] = 'logged in';
    $_SESSION['user'] = $user;
+   $_SESSION['cred'] = $cred;
    $_SESSION['visit_time'] = time();
 }
 
@@ -159,9 +177,22 @@ function throttle_locked(callable $fn): mixed
    }
 }
 
+/*
+ * Client für die Drosselung. Bei IPv6 zählt das /64-Netz, weil ein Anschluss
+ * darin beliebig viele Adressen hat; IPv4 zählt einzeln.
+ */
+function throttle_client(string $addr): string
+{
+   $bin = @inet_pton($addr);
+   if ($bin === false || strlen($bin) !== 16 || str_starts_with($bin, str_repeat("\0", 10) . "\xff\xff")) {
+      return $addr;
+   }
+   return inet_ntop(substr($bin, 0, 8) . str_repeat("\0", 8)) . '/64';
+}
+
 function throttle_key(): string
 {
-   return hash('sha256', $_SERVER['REMOTE_ADDR'] ?? 'unknown');
+   return hash('sha256', throttle_client($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
 }
 
 /* Liefert die verbleibende Sperrzeit in Sekunden (0 = nicht gesperrt). */

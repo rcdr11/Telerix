@@ -317,6 +317,19 @@ for i in $(seq 1 10); do
 done
 check "PJSIP-Konfiguration nach Neustart geladen" '[ "$reg" = 1 ]'
 
+echo "== Andere Sitzungen enden nach Änderung der Zugangsdaten"
+JAR2="$TMP/cookies2"
+status2() { curl -s -o /dev/null -w '%{http_code}' -b "$JAR2" -c "$JAR2" "$@"; }
+t="$(curl -s -b "$JAR2" -c "$JAR2" "$BASE/index.php" | grep -o 'name="csrf" value="[0-9a-f]*"' | head -1 | sed 's/.*value="//;s/"//')"
+status2 --data-urlencode "csrf=$t" --data-urlencode "tuser=$USER" --data-urlencode "tpass=$PASS" "$BASE/login.php" >/dev/null
+check "Zweite Sitzung angemeldet" '[ "$(status2 "$BASE/start.php")" = 200 ]'
+t="$(token configuration.php)"
+# Dasselbe Passwort neu setzen: Der Hash ändert sich, das Passwort nicht
+status --data-urlencode "csrf=$t" --data-urlencode "telerix_user=$USER" --data-urlencode "telerix_old_pw=$PASS" \
+   --data-urlencode "telerix_new_pw_a=$PASS" --data-urlencode "telerix_new_pw_b=$PASS" "$BASE/action_change_pass.php" >/dev/null
+check "Eigene Sitzung bleibt angemeldet" '[ "$(status "$BASE/start.php")" = 200 ]'
+check "Zweite Sitzung ist abgemeldet" '[ "$(status2 "$BASE/start.php")" = 303 ]'
+
 echo "== Logout und Drosselung"
 t="$(token start.php)"
 curl -s -o /dev/null -b "$JAR" -c "$JAR" --data-urlencode "csrf=$t" "$BASE/logout.php"
@@ -331,6 +344,12 @@ curl -s -o /dev/null -b "$JAR" -c "$JAR" --data-urlencode "csrf=$t" --data-urlen
 check "Nach 5 Fehlversuchen gesperrt, auch mit richtigem Passwort" 'page index.php | grep -q "Zu viele Fehlversuche"'
 in_container 'rm -f /var/lib/telerix/state/login_attempts.json'
 
+echo "== Drosselung: IPv6 je /64-Netz, IPv4 einzeln"
+throttle_client() { in_container "php84 -r 'require \"/opt/telerix/lib/auth.php\"; echo throttle_client(\"$1\");'"; }
+check "Zwei IPv6-Adressen im selben /64 zählen zusammen" '[ "$(throttle_client 2001:db8:1:2::1)" = "2001:db8:1:2::/64" ] && [ "$(throttle_client 2001:db8:1:2:a:b:c:d)" = "2001:db8:1:2::/64" ]'
+check "Anderes /64 zählt getrennt" '[ "$(throttle_client 2001:db8:1:3::1)" = "2001:db8:1:3::/64" ]'
+check "IPv4 zählt je Adresse" '[ "$(throttle_client 192.0.2.7)" = 192.0.2.7 ] && [ "$(throttle_client ::ffff:192.0.2.7)" = ::ffff:192.0.2.7 ]'
+
 echo "== Rechte im Container"
 check "Kein sudo installiert" '! in_container "command -v sudo" >/dev/null'
 check "Keine Dateien mit 777" '[ -z "$(in_container "find /etc/asterisk /var/lib/telerix /opt/telerix -perm -o+w 2>/dev/null")" ]'
@@ -343,7 +362,7 @@ check "Module für ACL und Anrufstatistik geladen" '[ "$(in_container "asterisk 
 check "Statusverzeichnis der Wartemusik für PHP lesbar" 'in_container "su -s /bin/sh telerix -c \"ls /run/telerix-stream\"" >/dev/null'
 check "admin.json nur für telerix lesbar (600)" '[ "$(in_container "stat -c %a:%U /var/lib/telerix/config/admin.json")" = "600:telerix" ]'
 php_version() { in_container 'php84 -r "echo PHP_VERSION;"'; }
-check "PHP mit Fix für CVE-2026-109618/109619 (>= 8.4.27)" 'printf "%s\n" 8.4.27 "$(php_version)" | sort -V -C'
+check "PHP mit Sicherheitskorrekturen bis 8.4.29" 'printf "%s\n" 8.4.29 "$(php_version)" | sort -V -C'
 check "session.upload_progress im FPM-Pool aus" 'in_container "php-fpm84 -tt 2>&1" | grep -q "session.upload_progress.enabled\] = 0"'
 check "PHP läuft als telerix" 'in_container "ps -o user,args" | grep "php-fpm: pool" | grep -q "^telerix"'
 check "Asterisk läuft als asterisk" 'in_container "ps -o user,args" | grep "asterisk -f" | grep -vq "^root"'

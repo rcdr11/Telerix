@@ -10,10 +10,13 @@
    }
 
    $username = post_str('tuser');
+   /* Vor der Prüfung lesen: Ändern sich die Zugangsdaten währenddessen, gilt
+      die Anmeldung nicht. */
+   $cred = admin_fingerprint();
    if (admin_verify($username, post_str('tpass'))) {
       /* User ist authentifiziert - Starte Session */
       throttle_reset();
-      login_session($username);
+      login_session($username, $cred);
       redirect('start.php');
    }
 

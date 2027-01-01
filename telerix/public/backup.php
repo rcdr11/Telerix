@@ -34,7 +34,7 @@
             $addrBefore = settings_effective()['external_address'];
             backup_apply($values);
             /* Admin-Zugang kann sich geändert haben: Session darauf umstellen. */
-            login_session($values['admin']['user']);
+            login_session($values['admin']['user'], admin_fingerprint());
             if (asterisk_reload_pjsip()) {
                flash('ok', 'Sicherung eingespielt. Es gelten jetzt die Zugangsdaten aus der Sicherung (Benutzer: ' . $values['admin']['user'] . ').');
             } else {

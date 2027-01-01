@@ -119,7 +119,7 @@ der Container läuft mit `cap_drop: ALL` (plus den zum Start nötigen Fähigkeit
 - Automatisch getestet wird gegen einen nachgebildeten SIP-Anbieter (`tests/sip-test.sh`): Registrierung,
   Abmeldung, eingehende Anrufe, Ansage, Wartemusik und Tonpegel. Echte Anrufe über das Telefonnetz deckt dieser
   Test nicht ab.
-- Die Login-Sperre zählt je Client-IP. Mit Docker Desktop oder hinter einem Proxy ohne `TELERIX_TRUSTED_PROXIES`
+- Die Login-Sperre zählt je Client-IP, bei IPv6 je /64-Netz. Mit Docker Desktop oder hinter einem Proxy ohne `TELERIX_TRUSTED_PROXIES`
   sehen alle Zugriffe gleich aus, die Sperre trifft dann alle gemeinsam.
 - Asterisk ermittelt unter Alpine (musl) die DNS-Server nicht selbst und nutzt den Resolver des Systems. Das ist
   unkritisch; ab 0.07-mod steht dazu beim Start ein Hinweis im Protokoll statt der Fehlermeldung
