@@ -112,6 +112,13 @@ der Container läuft mit `cap_drop: ALL` (plus den zum Start nötigen Fähigkeit
   hinterlegt nur den Wunsch, ausgeführt wird er außerhalb des Containers, siehe
   [Update-Knopf](sicherung-und-updates.md#update-knopf-im-webinterface)
 - Ab 0.09-mod: `update.sh` läuft nicht mehr zweimal gleichzeitig
+- **Ab 0.10-mod: Sicherung nur mit dem aktuellen Admin-Passwort** herunterladen und einspielen. Bei einem neuen
+  Registrar muss das SIP-Passwort neu eingegeben werden. Fehlversuche dabei und beim Ändern der Zugangsdaten zählen
+  zur Login-Sperre.
+- Ab 0.10-mod: Nach einer Änderung der Zugangsdaten enden alle anderen Sitzungen
+- Ab 0.10-mod: `update.sh` lädt auch die Images eigener Dienste aus `docker-compose.override.yml`, z. B. eines
+  Reverse-Proxys, siehe [Updates](sicherung-und-updates.md#updates)
+- Ab 0.10-mod: Die eigene Begrüßungsansage wird auch beim Containerstart ohne Root-Rechte verarbeitet
 
 ## Bekannte Einschränkungen
 

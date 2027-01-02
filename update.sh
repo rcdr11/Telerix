@@ -5,8 +5,9 @@
 #   ./update.sh -y     ohne Rückfrage
 #
 # Ablauf: Sicherung des Datenvolumes nach backups/, neueste Version
-# (höchstes Tag v*) aus dem Git-Remote holen, Image neu bauen, Container
-# neu starten, auf "healthy" warten. Schlägt der Build fehl, wird der Code
+# (höchstes Tag v*) aus dem Git-Remote holen, Image neu bauen, Images eigener
+# Dienste (docker-compose.override.yml) laden, Container neu starten, auf
+# "healthy" warten. Schlägt der Build fehl, wird der Code
 # auf den vorherigen Stand zurückgesetzt; der laufende Container bleibt
 # dann unverändert.
 #
@@ -93,7 +94,16 @@ if ! docker compose build --no-cache; then
    die "Build fehlgeschlagen. Code auf den vorherigen Stand zurückgesetzt, der Container läuft unverändert weiter."
 fi
 
-# 5. Starten und auf Healthcheck warten
+# 5. Images eigener Dienste aus docker-compose.override.yml (z. B. ein Proxy)
+# aktualisieren. Ein Fehler dabei hält das Update von Telerix nicht auf.
+for service in $(docker compose config --services); do
+   [ "$service" = telerix ] && continue
+   echo "Lade aktuelles Image für den Dienst '$service'..."
+   docker compose pull --ignore-buildable "$service" \
+      || echo "Warnung: Image für '$service' nicht aktualisiert, der Dienst läuft mit dem bisherigen weiter." >&2
+done
+
+# 6. Starten und auf Healthcheck warten
 docker compose up -d
 echo -n "Warte auf Start"
 status=""

@@ -51,8 +51,9 @@ done
 # Änderungen an .env nach "docker compose up -d" wirksam. Ungültige Werte
 # für die öffentliche Adresse oder das Testtelefon verhindern den Start.
 # Die eigene Begrüßungsansage wird dabei mit den Toneinstellungen neu
-# erzeugt, wenn nötig (lib/audio.php).
-php84 /opt/telerix/bin/render-config.php || exit 1
+# erzeugt, wenn nötig (lib/audio.php). Läuft als telerix wie das
+# Webinterface: sox verarbeitet dabei eine hochgeladene Datei.
+su -s /bin/sh telerix -c 'exec php84 /opt/telerix/bin/render-config.php' || exit 1
 find "$D/asterisk" "$D/sounds" -type f -exec chown telerix:asterisk {} + -exec chmod 0640 {} +
 chown -R telerix:telerix "$D/uploads" "$D/state"
 

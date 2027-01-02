@@ -105,6 +105,12 @@ check "Passwort wird nicht ins Formular zurückgegeben" '! page configuration.ph
 check "Registrierung in Asterisk vorhanden" 'in_container "asterisk -rx \"pjsip show registrations\"" | grep -q "telerix-trunk-reg/sip:192.0.2.10"'
 check "Endpunkt in Asterisk vorhanden" 'in_container "asterisk -rx \"pjsip show endpoint telerix-trunk\"" | grep -q "Endpoint:  telerix-trunk"'
 check "Passwort mit ; korrekt übernommen" 'in_container "asterisk -rx \"pjsip show auth telerix-trunk-auth\"" | grep -q "password *: Geheim;123"'
+t="$(token configuration.php)"
+curl -s -o /dev/null -b "$JAR" -c "$JAR" --data-urlencode "csrf=$t" -d sip_id=4711000e0 -d sip_pw= -d sip_reg=192.0.2.20 "$BASE/set_sipconfig.php"
+check "Neuer Registrar ohne Passwort abgelehnt" 'page configuration.php | grep -q "Bei einem neuen Registrar bitte auch das SIP-Passwort eingeben"'
+check "Bisheriger Registrar bleibt" 'in_container "grep -q sip:192.0.2.10 /var/lib/telerix/asterisk/pjsip_trunk.conf" && ! in_container "grep -q 192.0.2.20 /var/lib/telerix/asterisk/pjsip_trunk.conf"'
+curl -s -o /dev/null -b "$JAR" -c "$JAR" --data-urlencode "csrf=$t" -d sip_id=4711000e0 -d sip_pw= -d sip_reg=192.0.2.10 "$BASE/set_sipconfig.php"
+check "Gleicher Registrar: leeres Feld behält das Passwort" 'page configuration.php | grep -q "SIP-Konfiguration gespeichert und geladen" && in_container "asterisk -rx \"pjsip show auth telerix-trunk-auth\"" | grep -q "password *: Geheim;123"'
 ep() { in_container "asterisk -rx \"pjsip show endpoint telerix-trunk\""; }
 check "QoS: Sprache als EF markiert (tos_audio 184), SIP als CS3 (tos 96)" 'ep | grep -Eq "tos_audio +: 184" && in_container "asterisk -rx \"pjsip show transport transport-udp\"" | grep -Eq " tos +: 96"'
 check "Codec HD bevorzugen (Standard): G.722 zuerst" 'ep | grep -Eq "^ allow +: \(g722\|alaw\|ulaw\|gsm\)" && ep | grep -Eq "incoming_call_offer_pref +: local *$"'
@@ -208,8 +214,7 @@ curl -s -o /dev/null -b "$JAR" -c "$JAR" --data-urlencode "csrf=$t" -d audio_pre
 check "Ansage nach geänderten Toneinstellungen neu erzeugt" '[ -n "$vorher" ] && [ "$(summe)" != "$vorher" ]'
 curl -s -o /dev/null -b "$JAR" -c "$JAR" --data-urlencode "csrf=$t" -d audio_presence_db=3 -d audio_highpass_hz=50 "$BASE/set_audio.php"
 # Installation von vor 0.06-mod: nur ansage.wav (8 kHz) und das Original
-# (render-config.php läuft beim Start als root, danach setzt der Entrypoint
-# die Rechte; hier direkt als telerix)
+# (render-config.php läuft wie beim Start als telerix)
 render_config() { in_container "su -s /bin/sh telerix -c 'php84 /opt/telerix/bin/render-config.php' >/dev/null"; }
 in_container "rm -f /var/lib/telerix/sounds/ansage.wav16 /var/lib/telerix/sounds/ansage.stand /var/lib/telerix/uploads/audio/quelle.wav"
 render_config
@@ -237,10 +242,10 @@ t="$(token configuration.php)"
 curl -s -o /dev/null -b "$JAR" -c "$JAR" --data-urlencode "csrf=$t" -d icecast_status_url=http://radio.example.org:8000 "$BASE/set_icecast.php"
 in_container 'cp /var/lib/telerix/config/settings.json /tmp/settings-vorher.json'
 t="$(token backup.php)"
-curl -s -o /dev/null -b "$JAR" -c "$JAR" --data-urlencode "csrf=$t" -d action=create -d backup_pw=kurz -d backup_pw2=kurz "$BASE/backup.php"
+curl -s -o /dev/null -b "$JAR" -c "$JAR" --data-urlencode "csrf=$t" -d action=create --data-urlencode "admin_pw=$PASS" -d backup_pw=kurz -d backup_pw2=kurz "$BASE/backup.php"
 check "Zu kurzes Backup-Passwort abgelehnt" 'page backup.php | grep -q "mindestens 10 Zeichen"'
 check "Sicherung ohne Token abgelehnt (403)" '[ "$(status -d action=create -d backup_pw=TestBackup123 -d backup_pw2=TestBackup123 "$BASE/backup.php")" = 403 ]'
-bk_hdr="$(curl -s -D - -o "$TMP/sicherung.tlxbak" -b "$JAR" -c "$JAR" --data-urlencode "csrf=$t" -d action=create -d backup_pw=TestBackup123 -d backup_pw2=TestBackup123 "$BASE/backup.php")"
+bk_hdr="$(curl -s -D - -o "$TMP/sicherung.tlxbak" -b "$JAR" -c "$JAR" --data-urlencode "csrf=$t" -d action=create --data-urlencode "admin_pw=$PASS" -d backup_pw=TestBackup123 -d backup_pw2=TestBackup123 "$BASE/backup.php")"
 check "Sicherung als Download" 'grep -qi "^content-disposition: attachment; filename=\"telerix-backup-" <<<"$bk_hdr"'
 check "Sicherung verschlüsselt (kein Klartext)" 'head -c 17 "$TMP/sicherung.tlxbak" | grep -q "TELERIX-BACKUP-1" && ! grep -aq "Geheim;123\|4711000e0\|stream.url" "$TMP/sicherung.tlxbak"'
 # Konfiguration ändern, dann Sicherung einspielen
@@ -253,14 +258,14 @@ curl -s -o /dev/null -b "$JAR" -c "$JAR" --data-urlencode "csrf=$t" "$BASE/set_t
 t="$(token ansage.php)"
 curl -s -o /dev/null -b "$JAR" -c "$JAR" --data-urlencode "csrf=$t" -d action=disable "$BASE/ansage.php"
 t="$(token backup.php)"
-curl -s -o /dev/null -b "$JAR" -c "$JAR" -F "csrf=$t" -F action=restore -F restore_pw=FalschesPasswort -F "backup=@$TMP/sicherung.tlxbak" "$BASE/backup.php"
+curl -s -o /dev/null -b "$JAR" -c "$JAR" -F "csrf=$t" -F action=restore --form-string "admin_pw=$PASS" -F restore_pw=FalschesPasswort -F "backup=@$TMP/sicherung.tlxbak" "$BASE/backup.php"
 check "Falsches Backup-Passwort abgelehnt" 'page backup.php | grep -q "Backup-Passwort falsch"'
 head -c 2000 "$TMP/sicherung.tlxbak" > "$TMP/kaputt.tlxbak"; printf 'X' >> "$TMP/kaputt.tlxbak"
-curl -s -o /dev/null -b "$JAR" -c "$JAR" -F "csrf=$t" -F action=restore -F restore_pw=TestBackup123 -F "backup=@$TMP/kaputt.tlxbak" "$BASE/backup.php"
+curl -s -o /dev/null -b "$JAR" -c "$JAR" -F "csrf=$t" -F action=restore --form-string "admin_pw=$PASS" -F restore_pw=TestBackup123 -F "backup=@$TMP/kaputt.tlxbak" "$BASE/backup.php"
 check "Manipulierte Sicherung abgelehnt" 'page backup.php | grep -q "Backup-Passwort falsch oder Datei beschädigt"'
-curl -s -o /dev/null -b "$JAR" -c "$JAR" -F "csrf=$t" -F action=restore -F restore_pw=TestBackup123 -F "backup=@$TMP/shell.php" "$BASE/backup.php"
+curl -s -o /dev/null -b "$JAR" -c "$JAR" -F "csrf=$t" -F action=restore --form-string "admin_pw=$PASS" -F restore_pw=TestBackup123 -F "backup=@$TMP/shell.php" "$BASE/backup.php"
 check "Fremde Datei als Sicherung abgelehnt" 'page backup.php | grep -q "keine Telerix-Sicherungsdatei"'
-curl -s -o /dev/null -b "$JAR" -c "$JAR" -F "csrf=$t" -F action=restore -F restore_pw=TestBackup123 -F "backup=@$TMP/sicherung.tlxbak" "$BASE/backup.php"
+curl -s -o /dev/null -b "$JAR" -c "$JAR" -F "csrf=$t" -F action=restore --form-string "admin_pw=$PASS" -F restore_pw=TestBackup123 -F "backup=@$TMP/sicherung.tlxbak" "$BASE/backup.php"
 check "Sicherung eingespielt" 'page backup.php | grep -q "Sicherung eingespielt"'
 check "Stream-Adresse wiederhergestellt" '[ "$(in_container "cat /var/lib/telerix/asterisk/stream.url")" = "http://127.0.0.1:8099/test.mp3" ]'
 check "SIP-Zugang wiederhergestellt" 'in_container "asterisk -rx \"pjsip show auth telerix-trunk-auth\"" | grep -q "password *: Geheim;123"'
@@ -271,6 +276,26 @@ check "Codec wiederhergestellt (HD, in der Trunk-Datei)" 'in_container "grep -qx
 check "Testtelefon wiederhergestellt" 'in_container "asterisk -rx \"pjsip show auth testphone\"" | grep -q "password *: TestTelefon12345"'
 check "Alle Einstellungen aus dem Webinterface wiederhergestellt (settings.json wie vorher)" 'in_container "cmp -s /tmp/settings-vorher.json /var/lib/telerix/config/settings.json"'
 check "Sicherung enthält jede Einstellung" 'in_container "php84 -r '"'"'require \"/opt/telerix/lib/backup.php\"; exit(array_keys(backup_collect()[\"settings\"]) === array_keys(SETTINGS) ? 0 : 1);'"'"'"'
+# Ohne das aktuelle Admin-Passwort: kein Download, kein Einspielen, Fehlversuche
+# zählen zusammen mit denen beim Ändern der Zugangsdaten zur Login-Sperre
+t="$(token backup.php)"
+in_container 'rm -f /var/lib/telerix/state/login_attempts.json'
+curl -s -o "$TMP/ohne.tlxbak" -b "$JAR" -c "$JAR" --data-urlencode "csrf=$t" -d action=create -d backup_pw=TestBackup123 -d backup_pw2=TestBackup123 "$BASE/backup.php"
+check "Sicherung ohne Admin-Passwort abgelehnt" '! grep -aq "TELERIX-BACKUP" "$TMP/ohne.tlxbak" && page backup.php | grep -q "Das aktuelle Passwort ist falsch"'
+curl -s -o "$TMP/ohne.tlxbak" -b "$JAR" -c "$JAR" --data-urlencode "csrf=$t" -d action=create -d admin_pw=falsch -d backup_pw=TestBackup123 -d backup_pw2=TestBackup123 "$BASE/backup.php"
+check "Sicherung mit falschem Admin-Passwort abgelehnt" '! grep -aq "TELERIX-BACKUP" "$TMP/ohne.tlxbak" && page backup.php | grep -q "Das aktuelle Passwort ist falsch"'
+in_container 'echo unveraendert > /var/lib/telerix/asterisk/stream.url'
+for i in 1 2; do
+   curl -s -o /dev/null -b "$JAR" -c "$JAR" -F "csrf=$t" -F action=restore -F admin_pw=falsch -F restore_pw=TestBackup123 -F "backup=@$TMP/sicherung.tlxbak" "$BASE/backup.php"
+done
+check "Einspielen mit falschem Admin-Passwort abgelehnt" 'page backup.php | grep -q "Das aktuelle Passwort ist falsch" && [ "$(in_container "cat /var/lib/telerix/asterisk/stream.url")" = unveraendert ]'
+curl -s -o /dev/null -b "$JAR" -c "$JAR" --data-urlencode "csrf=$t" -d "telerix_user=$USER" -d telerix_old_pw=falsch -d telerix_new_pw_a=NeuesPasswort1 -d telerix_new_pw_b=NeuesPasswort1 "$BASE/action_change_pass.php"
+check "Ändern der Zugangsdaten mit falschem Passwort abgelehnt" 'page configuration.php | grep -q "Das aktuelle Passwort ist falsch"'
+curl -s -o "$TMP/ohne.tlxbak" -b "$JAR" -c "$JAR" --data-urlencode "csrf=$t" -d action=create --data-urlencode "admin_pw=$PASS" -d backup_pw=TestBackup123 -d backup_pw2=TestBackup123 "$BASE/backup.php"
+check "Nach 5 Fehlversuchen gesperrt, auch mit richtigem Passwort" '! grep -aq "TELERIX-BACKUP" "$TMP/ohne.tlxbak" && page backup.php | grep -q "Zu viele Fehlversuche"'
+in_container 'rm -f /var/lib/telerix/state/login_attempts.json'
+curl -s -o /dev/null -b "$JAR" -c "$JAR" -F "csrf=$t" -F action=restore --form-string "admin_pw=$PASS" -F restore_pw=TestBackup123 -F "backup=@$TMP/sicherung.tlxbak" "$BASE/backup.php"
+check "Danach mit richtigem Passwort wieder möglich" 'page backup.php | grep -q "Sicherung eingespielt" && [ "$(in_container "cat /var/lib/telerix/asterisk/stream.url")" = "http://127.0.0.1:8099/test.mp3" ]'
 # Testwerte zurücksetzen
 t="$(token configuration.php)"
 curl -s -o /dev/null -b "$JAR" -c "$JAR" --data-urlencode "csrf=$t" -d audio_gain_db=5 -d audio_buffer_s=4 -d audio_profile=sprache -d audio_highpass_hz=180 -d audio_presence_db=0 -d audio_input_db=0 -d audio_processing=1 -d audio_codec=hd "$BASE/set_audio.php"
@@ -368,6 +393,21 @@ throttle_client() { in_container "php84 -r 'require \"/opt/telerix/lib/auth.php\
 check "Zwei IPv6-Adressen im selben /64 zählen zusammen" '[ "$(throttle_client 2001:db8:1:2::1)" = "2001:db8:1:2::/64" ] && [ "$(throttle_client 2001:db8:1:2:a:b:c:d)" = "2001:db8:1:2::/64" ]'
 check "Anderes /64 zählt getrennt" '[ "$(throttle_client 2001:db8:1:3::1)" = "2001:db8:1:3::/64" ]'
 check "IPv4 zählt je Adresse" '[ "$(throttle_client 192.0.2.7)" = 192.0.2.7 ] && [ "$(throttle_client ::ffff:192.0.2.7)" = ::ffff:192.0.2.7 ]'
+
+echo "== Ansage beim Containerstart"
+# sox vorübergehend durch ein Skript ersetzen, das den Benutzer festhält
+in_container 'rm -f /tmp/sox-als-* /var/lib/telerix/sounds/ansage.stand && mv /usr/bin/sox /usr/bin/sox.echt \
+   && printf "#!/bin/sh\n: > /tmp/sox-als-\$(id -un)\nexec /usr/bin/sox.echt \"\$@\"\n" > /usr/bin/sox && chmod 755 /usr/bin/sox'
+$DC restart telerix >/dev/null 2>&1
+healthy=0
+for _ in $(seq 1 40); do
+   if [ "$(docker inspect -f '{{.State.Health.Status}}' "$($DC ps -q telerix)")" = healthy ]; then healthy=1; break; fi
+   sleep 3
+done
+check "Container nach Neustart healthy" '[ "$healthy" = 1 ]'
+check "Ansage beim Start als telerix verarbeitet, nicht als root" '[ "$(in_container "ls /tmp | grep ^sox-als-")" = sox-als-telerix ]'
+check "Ansage dabei neu erzeugt (640 telerix:asterisk)" '[ "$(in_container "stat -c %a:%U:%G /var/lib/telerix/sounds/ansage.wav16 /var/lib/telerix/sounds/ansage.stand" | sort -u)" = "640:telerix:asterisk" ]'
+in_container 'mv /usr/bin/sox.echt /usr/bin/sox; rm -f /tmp/sox-als-*'
 
 echo "== Rechte im Container"
 check "Kein sudo installiert" '! in_container "command -v sudo" >/dev/null'

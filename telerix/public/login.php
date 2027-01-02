@@ -5,7 +5,7 @@
 
    $wait = throttle_remaining();
    if ($wait > 0) {
-      flash('error', 'Zu viele Fehlversuche. Bitte in ' . (int)ceil($wait / 60) . ' Minute(n) erneut versuchen.');
+      flash('error', throttle_message($wait));
       redirect('index.php');
    }
 

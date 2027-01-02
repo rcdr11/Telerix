@@ -210,6 +210,11 @@ function throttle_remaining(): int
    });
 }
 
+function throttle_message(int $wait): string
+{
+   return 'Zu viele Fehlversuche. Bitte in ' . (int)ceil($wait / 60) . ' Minute(n) erneut versuchen.';
+}
+
 function throttle_fail(): void
 {
    $key = throttle_key();
@@ -234,4 +239,25 @@ function throttle_reset(): void
    throttle_locked(function (array &$state, int $now) use ($key): void {
       unset($state[$key]);
    });
+}
+
+/*
+ * Aktuelles Passwort für besonders geschützte Aktionen (Zugangsdaten,
+ * Sicherung). Fehlversuche zählen wie beim Login. Liefert eine
+ * Fehlermeldung oder null, wenn das Passwort stimmt.
+ */
+function confirm_password(string $password): ?string
+{
+   $wait = throttle_remaining();
+   if ($wait > 0) {
+      return throttle_message($wait);
+   }
+   if (admin_verify((string)($_SESSION['user'] ?? ''), $password)) {
+      throttle_reset();
+      return null;
+   }
+   throttle_fail();
+   /* Bremst automatisierte Versuche zusätzlich. */
+   sleep(1);
+   return 'Das aktuelle Passwort ist falsch.';
 }

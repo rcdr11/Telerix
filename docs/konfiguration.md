@@ -7,7 +7,7 @@
 | Seite | Einstellung |
 | --- | --- |
 | Konfiguration → Internetstream | Adresse des Icecast-MP3-Streams, z. B. `http://www.beispiel.de:8000/gottesdienst`. Fehlt `http://`, wird es ergänzt. Die neue Adresse gilt nach wenigen Sekunden, laufende Anrufe bleiben bestehen. Darunter stehen Bitrate, Abtastrate und Kanäle des Streams, unter 128 kbit/s mit einem Hinweis. Darunter: Icecast-Status auf der Startseite ein- oder ausblenden und bei Bedarf seine Adresse eintragen, siehe [Icecast-Status](#icecast-status-auf-der-startseite). |
-| Konfiguration → SIP-Konfiguration | SIP-ID, Passwort und Registrar des Anbieters. Wird ohne Neustart geladen. Das gespeicherte Passwort wird nicht wieder angezeigt, ein leeres Feld behält es bei. Alle Felder leeren schaltet die Registrierung ab. |
+| Konfiguration → SIP-Konfiguration | SIP-ID, Passwort und Registrar des Anbieters. Wird ohne Neustart geladen. Das gespeicherte Passwort wird nicht wieder angezeigt, ein leeres Feld behält es bei. Bei einem neuen Registrar muss es neu eingegeben werden. Alle Felder leeren schaltet die Registrierung ab. |
 | Konfiguration → Ton am Telefon | Hauptschalter *Tonaufbereitung* (aus = nur Mono und 16 kHz), Hochpass (aus bis 250 Hz), Sprachverständlichkeit (Präsenz, aus bis +4 dB), Klangprofil (aus, Sprache, Sprache und Musik), Lautstärke (Schieberegler −24 bis +24 dB), Vorlauf gegen Stockungen (0 bis 10 s, Standard 4), Codec (HD oder Telefonqualität bevorzugen) und abgesetzt der Eingangspegel für zu laute Streams (−12 bis 0 dB). Standard: Aufbereitung an, aber alles aus bis auf einen Begrenzer, der seltene Spitzen über etwa −3,5 dBFS kappt; Codec HD. Ton gilt nach wenigen Sekunden, auch für laufende Anrufe, der Codec ab dem nächsten Anruf. Die Hörprobe nimmt 20 s des Streams mit den gewählten Werten auf, ohne zu speichern, und zeigt die Pegel. Siehe [Tonqualität](tonqualitaet.md). |
 | Konfiguration → Öffentliche Adresse | Öffentliche IPv4-Adresse oder Hostname für SIP/RTP, siehe [Kein Ton beim Anrufer](#kein-ton-beim-anrufer). Gilt nach einem Neustart von Asterisk. |
 | Konfiguration → Testtelefon | Testtelefon `testphone` mit Passwort (mind. 12 Zeichen aus `A-Z a-z 0-9 . _ + -`). Extension 100 spielt Piepton und Stream. |
@@ -16,7 +16,7 @@
 | Ansage | Begrüßungsansage ein- und ausschalten. Eigene Ansage hochladen (wav, mp3, ogg, flac bis 20 MB), sie wird in Mono umgewandelt, in 16 kHz für HD-Anrufer und 8 kHz für alle anderen, mit Hochpass und Präsenz wie beim Stream und auf einen festen Sprachpegel gebracht, siehe [Begrüßungsansage](tonqualitaet.md#begrüßungsansage). Ohne eigene Ansage läuft `ansagen/willkommen-gottesdienst.gsm`. Abgeschaltet hören Anrufer gleich nach dem Annehmen den Stream. |
 | Nummerverwaltung | Liste „Name Nummer“ (txt/csv, max. 1 MB). Statt der Nummer wird dann der Name des Anrufers angezeigt. |
 | Startseite | Laufende Anrufer mit Codec (HD oder Telefonqualität), siehe [HD oder Telefonqualität?](tonqualitaet.md#hd-oder-telefonqualität). Qualität des Streams (Bitrate) im Kasten des Icecast-Status. Anrufer und Icecast-Status werden jede Minute neu geladen, solange die Seite sichtbar ist. Das zählt nicht als Bedienung: Nach 4 Stunden ohne Bedienung wird trotzdem abgemeldet. |
-| Sicherung | Konfiguration verschlüsselt herunterladen und wieder einspielen, siehe [Sicherung und Updates](sicherung-und-updates.md) |
+| Sicherung | Konfiguration verschlüsselt herunterladen und wieder einspielen, beides mit dem aktuellen Admin-Passwort, siehe [Sicherung und Updates](sicherung-und-updates.md) |
 | Updates | Prüfen, ob es eine neue Version gibt |
 
 Eingehende Anrufe des Anbieters landen wie im Original auf Extension 200.
@@ -100,7 +100,8 @@ Die Installation ist dieselbe wie auf dem eigenen Rechner (`./install.sh`). Zus�
    einen Reverse-Proxy mit HTTPS (und am besten Basic-Auth) davorsetzen, siehe unten.
 2. **Kein Ton beim Anrufer:** öffentliche Adresse eintragen, siehe unten.
 3. **Ports und Firewall:** SIP und RTP nur für den Anbieter öffnen, siehe unten.
-4. **Updates** mit `./update.sh`, siehe [Sicherung und Updates](sicherung-und-updates.md).
+4. **Updates** mit `./update.sh`, auch für einen eigenen Proxy im selben Compose-Projekt, siehe
+   [Sicherung und Updates](sicherung-und-updates.md#updates).
 5. **Protokolle** begrenzen, auch für eigene Dienste, siehe [Protokolle](#protokolle).
 
 ### Reverse-Proxy davorsetzen

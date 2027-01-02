@@ -75,6 +75,7 @@ Bei laufendem Container, im Telerix-Ordner:
 
 ```sh
 tests/smoke-test.sh    # Login, CSRF, Uploads, Stream, SIP, Ton- und Codec-Einstellungen, Ansage, Sicherung, Neustart, Dateirechte
+                       # (startet Telerix einmal neu)
 tests/proxy-test.sh    # Betrieb hinter einem Reverse-Proxy (startet Telerix mehrmals neu)
 tests/sip-test.sh      # nachgebildeter SIP-Anbieter: Ansage (16/8 kHz), Anrufe, Codec-Wahl, Abmeldung, Tonpegel,
                        # Begrenzer, Präsenz, Eingangspegel, Aussetzer, Umrechnung in Asterisk
@@ -84,8 +85,8 @@ tests/stream-test.sh   # Wächter der Wartemusik: Server sendet nicht mehr, häl
                        # digitale Stille; Anzeige auf der Startseite (etwa 5 min)
 tests/log-test.sh      # Log-Rotation, keine messages.log, Zusammenfassung der SIP-Scanner, Healthcheck nicht im
                        # nginx-Log, Aufräumen beim Start (startet Telerix einmal neu)
-tests/update-dienst-test.sh  # Update-Knopf mit nachgebildetem Repository: Update, Baufehler, defekte Version
-                       # (baut Telerix mehrmals neu, nur auf einer Testinstallation)
+tests/update-dienst-test.sh  # Update-Knopf mit nachgebildetem Repository: Update, Baufehler, defekte Version,
+                       # Images eigener Dienste (baut Telerix mehrmals neu, nur auf einer Testinstallation)
 ```
 
 **Achtung:** `smoke-test.sh`, `sip-test.sh`, `ui-test.sh` und `stream-test.sh` überschreiben Stream-Adresse, SIP-Daten, Ansage und Nummernliste

@@ -5,8 +5,9 @@
    $user = post_str('telerix_user');
    $new = post_str('telerix_new_pw_a');
 
-   if (!admin_verify((string)($_SESSION['user'] ?? ''), post_str('telerix_old_pw'))) {
-      flash('error', 'Das aktuelle Passwort ist falsch.');
+   $error = confirm_password(post_str('telerix_old_pw'));
+   if ($error !== null) {
+      flash('error', $error);
    } elseif (!valid_username($user)) {
       flash('error', 'Benutzername: nur A-Z, a-z, 0-9, Punkt, Unterstrich und Bindestrich (max. 64 Zeichen).');
    } elseif ($new !== post_str('telerix_new_pw_b')) {

@@ -6,6 +6,13 @@
    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       require_post_csrf();
       try {
+         /* Die Sicherung enthält alle Zugangsdaten und ersetzt beim Einspielen
+            den Admin-Zugang: Eine offene Sitzung allein genügt dafür nicht. */
+         $error = confirm_password(post_str('admin_pw'));
+         if ($error !== null) {
+            throw new BackupError($error);
+         }
+
          if (post_str('action') === 'create') {
             if (post_str('backup_pw') !== post_str('backup_pw2')) {
                throw new BackupError('Die beiden Backup-Passwörter stimmen nicht überein.');
@@ -71,6 +78,11 @@
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="create">
     <div class="row">
+      <div class="col-25"><label for="create_admin_pw">Aktuelles Admin-Passwort</label></div>
+      <div class="col-75"><input type="password" id="create_admin_pw" name="admin_pw" autocomplete="current-password"
+         placeholder="Dein Passwort f&uuml;r dieses Webinterface" required></div>
+    </div>
+    <div class="row">
       <div class="col-25"><label for="backup_pw">Backup-Passwort</label></div>
       <div class="col-75"><input type="password" id="backup_pw" name="backup_pw" autocomplete="new-password"
          minlength="<?= BACKUP_PASSWORD_MIN_LENGTH ?>" placeholder="mindestens <?= BACKUP_PASSWORD_MIN_LENGTH ?> Zeichen" required></div>
@@ -96,6 +108,11 @@
          data-confirm="Aktuelle Konfiguration durch die Sicherung ersetzen?">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="restore">
+    <div class="row">
+      <div class="col-25"><label for="restore_admin_pw">Aktuelles Admin-Passwort</label></div>
+      <div class="col-75"><input type="password" id="restore_admin_pw" name="admin_pw" autocomplete="current-password"
+         placeholder="Dein Passwort f&uuml;r dieses Webinterface" required></div>
+    </div>
     <div class="row">
       <div class="col-25"><label for="backup">Datei</label></div>
       <div class="col-75"><input type="file" id="backup" name="backup" accept=".tlxbak" class="w3-button w3-white" required></div>
