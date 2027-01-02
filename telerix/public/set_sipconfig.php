@@ -9,8 +9,14 @@ $sip_id = trim(post_str('sip_id'));
 $sip_password = post_str('sip_pw');
 $sip_registrar = sip_normalize_registrar(post_str('sip_reg'));
 
-/* Leeres Passwortfeld = bisheriges Passwort behalten (es wird nicht angezeigt). */
+/* Leeres Passwortfeld = bisheriges Passwort behalten (es wird nicht angezeigt).
+   Nur beim selben Registrar: Ein gespeichertes Passwort geht nie an einen
+   anderen Server. */
 if ($sip_password === '' && $sip_id !== '') {
+   if ($old['password'] !== '' && strcasecmp($sip_registrar, $old['registrar']) !== 0) {
+      flash('error', 'Bei einem neuen Registrar bitte auch das SIP-Passwort eingeben.');
+      redirect('configuration.php');
+   }
    $sip_password = $old['password'];
 }
 

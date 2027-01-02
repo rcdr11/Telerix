@@ -8,7 +8,16 @@
 set -u
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 T="$(mktemp -d)"
-trap 'rm -rf "$T"' EXIT
+aufraeumen() {
+   docker rm -f telerix-test-eigener telerix-test-lokal >/dev/null 2>&1
+   docker rmi "$EIGEN" "$LOKAL" >/dev/null 2>&1
+   rm -rf "$T"
+}
+# Eigene Dienste neben Telerix: einer mit veraltetem Image, das es neuer gibt,
+# und einer, dessen Image sich nicht laden lässt
+EIGEN=busybox:1.37
+LOKAL=telerix.invalid/lokal:1
+trap aufraeumen EXIT
 S=/var/lib/telerix/state
 fails=0
 check() { if eval "$2"; then echo "  OK   $1"; else echo "  FAIL $1"; fails=$((fails + 1)); fi; }
@@ -32,9 +41,27 @@ wunsch() { docker exec -u telerix "$(C)" sh -c ": > $S/update-wunsch"; }
 gesund() { [ "$(docker inspect -f '{{.State.Health.Status}}' "$(C)")" = healthy ]; }
 versionstext() { docker exec "$(C)" php84 -r 'require "/opt/telerix/lib/bootstrap.php"; echo TELERIX_VERSION;'; }
 
-docker compose up -d --build >/dev/null 2>&1
+cat > docker-compose.override.yml <<EOF
+services:
+  eigener:
+    image: $EIGEN
+    container_name: telerix-test-eigener
+    entrypoint: ["sleep", "86400"]
+    stop_grace_period: 1s
+  lokal:
+    image: $LOKAL
+    container_name: telerix-test-lokal
+    entrypoint: ["sleep", "86400"]
+    stop_grace_period: 1s
+EOF
+docker compose build >/dev/null 2>&1
+# "Veraltet": Unter beiden Namen liegt zunächst das Telerix-Image
+docker tag telerix:local "$EIGEN"
+docker tag telerix:local "$LOKAL"
+docker compose up -d >/dev/null 2>&1
 for _ in $(seq 1 40); do gesund && break; sleep 3; done
 check "Ausgangsversion läuft" gesund
+check "Eigene Dienste laufen mit dem alten Image" 'docker exec telerix-test-eigener test -d /opt/telerix && docker exec telerix-test-lokal test -d /opt/telerix'
 
 echo "== Bereits aktuell"
 wunsch; ./update-dienst.sh lauf
@@ -47,6 +74,8 @@ wunsch; ./update-dienst.sh lauf
 check "Rückmeldung: fertig, von und nach" 'grep -q "\"status\":\"fertig\".*\"von\":\"v90.0-test\",\"nach\":\"v90.1-test\"" <<<"$(stand)"'
 check "Neue Version läuft" 'gesund && [ "$(versionstext)" = 90.1-test ]'
 check "Datensicherung angelegt" 'ls backups/*.tgz >/dev/null 2>&1'
+check "Eigener Dienst läuft mit dem neuen Image" 'docker exec telerix-test-eigener true && ! docker exec telerix-test-eigener test -d /opt/telerix'
+check "Image nicht ladbar: Warnung, Dienst läuft weiter" 'grep -q "Warnung: Image für .lokal. nicht aktualisiert" update-dienst.log && docker exec telerix-test-lokal test -d /opt/telerix'
 
 echo "== Symbolischer Link statt Rückmeldung"
 echo unberuehrt > "$T/ziel"

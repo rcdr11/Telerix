@@ -30,6 +30,7 @@
       <input type="text" id="sip_reg" name="sip_reg" placeholder="z.B. sipgate.de" autocomplete="off" value="<?= h($sip['registrar']) ?>">
     </div>
   </div>
+  <p class="hint">Bei einem neuen Registrar muss auch das Passwort neu eingegeben werden.</p>
   <p class="hint">Alle drei Felder leeren, um die Registrierung abzuschalten. Eingehende Anrufe werden auf Extension 200 geleitet.</p>
   <div class="row">
     <input type="submit" value="Speichern und Anwenden">

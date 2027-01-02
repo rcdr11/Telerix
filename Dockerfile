@@ -16,8 +16,9 @@ FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0
 # Asterisk: LTS-Reihe 22
 ARG ASTERISK_SERIES=22
 # Paketname php84 = immer PHP 8.4. Mindestversion statt Reihe: 8.4.27 behebt
-# CVE-2026-109618 und CVE-2026-109619 ("PHP2Shell"), älter darf es nie sein.
-ARG PHP_MIN=8.4.27
+# CVE-2026-109618 und CVE-2026-109619 ("PHP2Shell"), 8.4.28 und 8.4.29 weitere
+# Sicherheitslücken (u. a. in der Sitzungsverwaltung), älter darf es nie sein.
+ARG PHP_MIN=8.4.29
 
 # "apk upgrade" zuerst: Die Grundpakete (musl, busybox, OpenSSL ...) stecken im
 # festgelegten Basis-Image und blieben sonst auf dessen altem Stand.

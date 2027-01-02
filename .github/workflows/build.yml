@@ -56,6 +56,9 @@ jobs:
       - name: Rauchtest
         run: tests/smoke-test.sh
 
+      - name: HTTPS-Proxy
+        run: tests/https-test.sh
+
       - name: Update-Knopf (echtes Update, Baufehler, Rückkehr zur alten Version)
         run: tests/update-dienst-test.sh
 

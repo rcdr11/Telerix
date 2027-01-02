@@ -39,6 +39,8 @@ services:
       - telerix_admin_password
     volumes:
       - telerix-data:/var/lib/telerix
+      # Socket des Webinterface für den HTTPS-Proxy
+      - telerix-web:/run/telerix-web
     # Nur die Rechte, die zum Starten und Abgeben der Rechte nötig sind
     cap_drop:
       - ALL
@@ -62,9 +64,51 @@ services:
         max-size: "10m"
         max-file: "5"
 
+  # HTTPS-Proxy für den Zugriff aus dem Internet. Startet nur, wenn in .env
+  # COMPOSE_PROFILES=https und TELERIX_DOMAIN stehen (docs/konfiguration.md).
+  https-proxy:
+    profiles: [https]
+    # Caddy pflegt nur die neueste 2.x-Version; "docker compose pull" holt sie
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: ["sh", "/etc/caddy/start.sh"]
+    ports:
+      # 80 für das Zertifikat und die Umleitung auf HTTPS
+      - "80:80"
+      - "443:443"
+    environment:
+      TELERIX_DOMAIN: ${TELERIX_DOMAIN:-}
+    volumes:
+      - ./docker/https-proxy:/etc/caddy:ro
+      - telerix-web:/run/telerix-web:ro
+      # Zertifikate
+      - https-data:/data
+    tmpfs:
+      - /config
+    # Eigenes Netz: Der Proxy erreicht Telerix nur über den Socket
+    networks:
+      - https
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+networks:
+  https:
+
 secrets:
   telerix_admin_password:
     file: ./secrets/admin_password.txt
 
 volumes:
   telerix-data:
+  telerix-web:
+  https-data:

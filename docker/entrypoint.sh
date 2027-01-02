@@ -29,6 +29,8 @@ install -d -o root -g root -m 0755 /run/php-fpm
 # Zustand der Wartemusik: schreibt telerix-stream (asterisk), liest das
 # Webinterface (Gruppe telerix)
 install -d -o asterisk -g telerix -m 0750 /run/telerix-stream
+# Socket des Webinterface für den HTTPS-Proxy (Volume telerix-web)
+install -d -o root -g root -m 0755 /run/telerix-web
 
 # Reste von abgebrochenen Vorgängen entfernen (sonst nie aufgeräumt):
 # Zwischendateien der Hörprobe, Pegelmessung und Wiederherstellung im
@@ -51,25 +53,25 @@ done
 # Änderungen an .env nach "docker compose up -d" wirksam. Ungültige Werte
 # für die öffentliche Adresse oder das Testtelefon verhindern den Start.
 # Die eigene Begrüßungsansage wird dabei mit den Toneinstellungen neu
-# erzeugt, wenn nötig (lib/audio.php).
-php84 /opt/telerix/bin/render-config.php || exit 1
+# erzeugt, wenn nötig (lib/audio.php). Läuft als telerix wie das
+# Webinterface: sox verarbeitet dabei eine hochgeladene Datei.
+su -s /bin/sh telerix -c 'exec php84 /opt/telerix/bin/render-config.php' || exit 1
 find "$D/asterisk" "$D/sounds" -type f -exec chown telerix:asterisk {} + -exec chmod 0640 {} +
 chown -R telerix:telerix "$D/uploads" "$D/state"
 
-# Reverse-Proxy: X-Forwarded-For nur von den eingetragenen Adressen auswerten
-# (nginx realip). Leer = Header wird ignoriert, REMOTE_ADDR bleibt der
-# direkte Absender.
+# Reverse-Proxy: X-Forwarded-For nur vom mitgelieferten HTTPS-Proxy (Socket)
+# und von den eingetragenen Adressen auswerten (nginx realip). Von allen
+# anderen wird der Header ignoriert, REMOTE_ADDR bleibt der direkte Absender.
 realip=/etc/nginx/telerix-realip.conf
 proxies="$(php84 /opt/telerix/bin/check-address.php proxies "${TELERIX_TRUSTED_PROXIES:-}")" || exit 1
 {
    echo "# Automatisch erzeugt aus TELERIX_TRUSTED_PROXIES"
-   if [ -n "$proxies" ]; then
-      for p in $proxies; do
-         echo "set_real_ip_from $p;"
-      done
-      echo "real_ip_header X-Forwarded-For;"
-      echo "real_ip_recursive on;"
-   fi
+   echo "set_real_ip_from unix:;"
+   for p in $proxies; do
+      echo "set_real_ip_from $p;"
+   done
+   echo "real_ip_header X-Forwarded-For;"
+   echo "real_ip_recursive on;"
 } > "$realip"
 chmod 0644 "$realip"
 if [ -n "$proxies" ]; then

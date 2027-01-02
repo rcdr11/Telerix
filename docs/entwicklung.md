@@ -33,8 +33,8 @@ Im Container laufen unter supervisord: Asterisk (als `asterisk`), PHP-FPM (als `
   schlägt Dependabot als Pull Request vor (`.github/dependabot.yml`), ein neuer Zweig wie 3.25 bleibt Handarbeit.
   Alpine 3.24 bekommt Sicherheitsupdates voraussichtlich bis 2028.
 - Pakete sind nur auf ihre **Versionsreihe** festgelegt, z. B. `nginx~1.30` (jede 1.30.x) und `asterisk~22`
-  (LTS-Reihe, Sicherheitsupdates bis voraussichtlich 2029). Für PHP gilt eine **Mindestversion**, `php84>=8.4.27`,
-  weil ältere Versionen CVE-2026-109618 und CVE-2026-109619 enthalten.
+  (LTS-Reihe, Sicherheitsupdates bis voraussichtlich 2029). Für PHP gilt eine **Mindestversion**, `php84>=8.4.29`,
+  weil ältere Versionen bekannte Sicherheitslücken enthalten (u. a. CVE-2026-109618 und CVE-2026-109619).
 - **Warum nicht exakt?** Alpine hält in einem Release-Zweig nur die neueste Version eines Pakets vor. Bis
   0.05-mod waren die Versionen exakt festgelegt; jedes Paket-Update bei Alpine machte Telerix dann unbaubar, bis das
   Dockerfile angepasst und ein Release erstellt war (so geschehen mit nginx `1.30.4-r1` → `1.30.6-r0`). Jetzt
@@ -75,7 +75,10 @@ Bei laufendem Container, im Telerix-Ordner:
 
 ```sh
 tests/smoke-test.sh    # Login, CSRF, Uploads, Stream, SIP, Ton- und Codec-Einstellungen, Ansage, Sicherung, Neustart, Dateirechte
+                       # (startet Telerix einmal neu)
 tests/proxy-test.sh    # Betrieb hinter einem Reverse-Proxy (startet Telerix mehrmals neu)
+tests/https-test.sh    # mitgelieferter HTTPS-Proxy: Umleitung, Cookie, Adresse des Besuchers, Neustarts
+                       # (braucht die Ports 80 und 443, startet Telerix mehrmals neu)
 tests/sip-test.sh      # nachgebildeter SIP-Anbieter: Ansage (16/8 kHz), Anrufe, Codec-Wahl, Abmeldung, Tonpegel,
                        # Begrenzer, Präsenz, Eingangspegel, Aussetzer, Umrechnung in Asterisk
 tests/ui-test.sh       # Browser (Playwright): Schieberegler, Hauptschalter, Hörprobe mit Ladebalken und Pegeln,
@@ -84,8 +87,8 @@ tests/stream-test.sh   # Wächter der Wartemusik: Server sendet nicht mehr, häl
                        # digitale Stille; Anzeige auf der Startseite (etwa 5 min)
 tests/log-test.sh      # Log-Rotation, keine messages.log, Zusammenfassung der SIP-Scanner, Healthcheck nicht im
                        # nginx-Log, Aufräumen beim Start (startet Telerix einmal neu)
-tests/update-dienst-test.sh  # Update-Knopf mit nachgebildetem Repository: Update, Baufehler, defekte Version
-                       # (baut Telerix mehrmals neu, nur auf einer Testinstallation)
+tests/update-dienst-test.sh  # Update-Knopf mit nachgebildetem Repository: Update, Baufehler, defekte Version,
+                       # Images eigener Dienste (baut Telerix mehrmals neu, nur auf einer Testinstallation)
 ```
 
 **Achtung:** `smoke-test.sh`, `sip-test.sh`, `ui-test.sh` und `stream-test.sh` überschreiben Stream-Adresse, SIP-Daten, Ansage und Nummernliste

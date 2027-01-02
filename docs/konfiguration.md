@@ -7,7 +7,7 @@
 | Seite | Einstellung |
 | --- | --- |
 | Konfiguration → Internetstream | Adresse des Icecast-MP3-Streams, z. B. `http://www.beispiel.de:8000/gottesdienst`. Fehlt `http://`, wird es ergänzt. Die neue Adresse gilt nach wenigen Sekunden, laufende Anrufe bleiben bestehen. Darunter stehen Bitrate, Abtastrate und Kanäle des Streams, unter 128 kbit/s mit einem Hinweis. Darunter: Icecast-Status auf der Startseite ein- oder ausblenden und bei Bedarf seine Adresse eintragen, siehe [Icecast-Status](#icecast-status-auf-der-startseite). |
-| Konfiguration → SIP-Konfiguration | SIP-ID, Passwort und Registrar des Anbieters. Wird ohne Neustart geladen. Das gespeicherte Passwort wird nicht wieder angezeigt, ein leeres Feld behält es bei. Alle Felder leeren schaltet die Registrierung ab. |
+| Konfiguration → SIP-Konfiguration | SIP-ID, Passwort und Registrar des Anbieters. Wird ohne Neustart geladen. Das gespeicherte Passwort wird nicht wieder angezeigt, ein leeres Feld behält es bei. Bei einem neuen Registrar muss es neu eingegeben werden. Alle Felder leeren schaltet die Registrierung ab. |
 | Konfiguration → Ton am Telefon | Hauptschalter *Tonaufbereitung* (aus = nur Mono und 16 kHz), Hochpass (aus bis 250 Hz), Sprachverständlichkeit (Präsenz, aus bis +4 dB), Klangprofil (aus, Sprache, Sprache und Musik), Lautstärke (Schieberegler −24 bis +24 dB), Vorlauf gegen Stockungen (0 bis 10 s, Standard 4), Codec (HD oder Telefonqualität bevorzugen) und abgesetzt der Eingangspegel für zu laute Streams (−12 bis 0 dB). Standard: Aufbereitung an, aber alles aus bis auf einen Begrenzer, der seltene Spitzen über etwa −3,5 dBFS kappt; Codec HD. Ton gilt nach wenigen Sekunden, auch für laufende Anrufe, der Codec ab dem nächsten Anruf. Die Hörprobe nimmt 20 s des Streams mit den gewählten Werten auf, ohne zu speichern, und zeigt die Pegel. Siehe [Tonqualität](tonqualitaet.md). |
 | Konfiguration → Öffentliche Adresse | Öffentliche IPv4-Adresse oder Hostname für SIP/RTP, siehe [Kein Ton beim Anrufer](#kein-ton-beim-anrufer). Gilt nach einem Neustart von Asterisk. |
 | Konfiguration → Testtelefon | Testtelefon `testphone` mit Passwort (mind. 12 Zeichen aus `A-Z a-z 0-9 . _ + -`). Extension 100 spielt Piepton und Stream. |
@@ -16,7 +16,7 @@
 | Ansage | Begrüßungsansage ein- und ausschalten. Eigene Ansage hochladen (wav, mp3, ogg, flac bis 20 MB), sie wird in Mono umgewandelt, in 16 kHz für HD-Anrufer und 8 kHz für alle anderen, mit Hochpass und Präsenz wie beim Stream und auf einen festen Sprachpegel gebracht, siehe [Begrüßungsansage](tonqualitaet.md#begrüßungsansage). Ohne eigene Ansage läuft `ansagen/willkommen-gottesdienst.gsm`. Abgeschaltet hören Anrufer gleich nach dem Annehmen den Stream. |
 | Nummerverwaltung | Liste „Name Nummer“ (txt/csv, max. 1 MB). Statt der Nummer wird dann der Name des Anrufers angezeigt. |
 | Startseite | Laufende Anrufer mit Codec (HD oder Telefonqualität), siehe [HD oder Telefonqualität?](tonqualitaet.md#hd-oder-telefonqualität). Qualität des Streams (Bitrate) im Kasten des Icecast-Status. Anrufer und Icecast-Status werden jede Minute neu geladen, solange die Seite sichtbar ist. Das zählt nicht als Bedienung: Nach 4 Stunden ohne Bedienung wird trotzdem abgemeldet. |
-| Sicherung | Konfiguration verschlüsselt herunterladen und wieder einspielen, siehe [Sicherung und Updates](sicherung-und-updates.md) |
+| Sicherung | Konfiguration verschlüsselt herunterladen und wieder einspielen, beides mit dem aktuellen Admin-Passwort, siehe [Sicherung und Updates](sicherung-und-updates.md) |
 | Updates | Prüfen, ob es eine neue Version gibt |
 
 Eingehende Anrufe des Anbieters landen wie im Original auf Extension 200.
@@ -38,8 +38,9 @@ ließe sich im Webinterface nicht mehr korrigieren:
 | Einstellung in `.env` | Bedeutung |
 | --- | --- |
 | `TELERIX_UPDATE_REPO` | GitHub-Repository für die Update-Prüfung, z. B. `rcdr11/Telerix`. Setzt `install.sh` automatisch. |
-| `TELERIX_TRUSTED_PROXIES` | Adresse(n) des Reverse-Proxys, siehe [Reverse-Proxy](#reverse-proxy-davor-setzen) |
-| `TELERIX_COOKIE_SECURE` | `1` hinter einem HTTPS-Proxy: Das Session-Cookie wird dann nur über HTTPS gesendet. |
+| `COMPOSE_PROFILES` und `TELERIX_DOMAIN` | `https` und die eigene Domain: schaltet den mitgelieferten HTTPS-Proxy ein, siehe [HTTPS einschalten](#https-einschalten) |
+| `TELERIX_TRUSTED_PROXIES` | Adresse(n) eines eigenen Reverse-Proxys, siehe [Eigener Reverse-Proxy](#eigener-reverse-proxy) |
+| `TELERIX_COOKIE_SECURE` | `1` hinter einem eigenen HTTPS-Proxy: Das Session-Cookie wird dann nur über HTTPS gesendet. |
 | `TELERIX_SIP_ALLOW` | SIP nur von diesen Netzen annehmen (ab 0.07-mod, Standard leer = von überall), siehe [Ports und Firewall](#ports-und-firewall) |
 
 **Im Webinterface oder über `.env`** gehen diese. Ist die Variable in `.env` gesetzt, hat sie Vorrang: Das Feld im
@@ -96,16 +97,50 @@ Datei neu anlegen.
 
 Die Installation ist dieselbe wie auf dem eigenen Rechner (`./install.sh`). Zusätzlich zu beachten:
 
-1. **Webinterface nicht direkt freigeben.** Es lauscht nur auf `127.0.0.1:8080`. Für den Zugriff von außen
-   einen Reverse-Proxy mit HTTPS (und am besten Basic-Auth) davorsetzen, siehe unten.
+1. **Webinterface nicht direkt freigeben.** Es lauscht nur auf `127.0.0.1:8080`. Für den Zugriff von außen den
+   mitgelieferten HTTPS-Proxy einschalten, siehe unten. Noch sicherer ist es, das Webinterface gar nicht ins Internet zu
+   stellen und über ein VPN oder einen SSH-Tunnel zuzugreifen (`ssh -L 8080:127.0.0.1:8080 mein-server`, dann
+   `http://127.0.0.1:8080` öffnen).
 2. **Kein Ton beim Anrufer:** öffentliche Adresse eintragen, siehe unten.
 3. **Ports und Firewall:** SIP und RTP nur für den Anbieter öffnen, siehe unten.
-4. **Updates** mit `./update.sh`, siehe [Sicherung und Updates](sicherung-und-updates.md).
+4. **Updates** mit `./update.sh`, auch für einen eigenen Proxy im selben Compose-Projekt, siehe
+   [Sicherung und Updates](sicherung-und-updates.md#updates).
 5. **Protokolle** begrenzen, auch für eigene Dienste, siehe [Protokolle](#protokolle).
 
-### Reverse-Proxy davorsetzen
+### HTTPS einschalten
 
-Beispiel mit nginx als eigenem Dienst im selben Compose-Projekt, in `docker-compose.override.yml`:
+Telerix bringt einen HTTPS-Proxy mit ([Caddy](https://caddyserver.com)). Er holt und erneuert das Zertifikat selbst
+(kostenlos, von Let's Encrypt) und leitet HTTP auf HTTPS um. Anrufe laufen nicht über ihn.
+
+1. Eine Domain oder Subdomain auf die öffentliche Adresse des Servers zeigen lassen, z. B. `telerix.example.org`.
+2. In der Firewall die Ports 80/tcp und 443/tcp öffnen. Auf dem Server darf sie kein anderer Webserver belegen.
+3. In `.env` eintragen, die Domain ohne `https://`:
+
+   ```sh
+   COMPOSE_PROFILES=https
+   TELERIX_DOMAIN=telerix.example.org
+   ```
+
+4. `docker compose up -d` ausführen und `https://telerix.example.org` öffnen. Das erste Zertifikat braucht bis zu einer
+   Minute.
+
+`TELERIX_TRUSTED_PROXIES` und `TELERIX_COOKIE_SECURE` sind dafür nicht nötig. Der Zugang über `127.0.0.1:8080` auf
+dem Server bleibt erhalten.
+
+- **Es klappt nicht?** Den Grund zeigt `docker compose logs https-proxy`. Meist zeigt die Domain noch nicht auf den
+  Server, oder Port 80 ist nicht offen.
+- **Zugriff einschränken:** Port 443 in der Firewall nur für die eigenen Adressen öffnen. Port 80 bleibt für das
+  Zertifikat offen, dort gibt es nur die Umleitung. Von Docker veröffentlichte Ports umgehen `ufw`, siehe
+  [Ports und Firewall](#ports-und-firewall).
+- **IPv6:** Besucher über IPv6 erscheinen alle mit derselben internen Adresse, solange Docker selbst kein IPv6 nutzt. Die
+  Login-Sperre trifft sie dann gemeinsam. Wer das nicht möchte, trägt für die Domain nur eine IPv4-Adresse (A) ein.
+- **Updates:** `update.sh` aktualisiert den Proxy mit. Zwischendurch geht es von Hand, siehe
+  [Updates](sicherung-und-updates.md#updates).
+- **Ausschalten:** `docker compose rm -sf https-proxy` ausführen, dann beide Zeilen aus `.env` löschen.
+
+### Eigener Reverse-Proxy
+
+Nur nötig, wenn auf dem Server schon ein Webserver auf Port 443 läuft oder du mehr einstellen willst. Beispiel mit nginx als eigenem Dienst im selben Compose-Projekt, in `docker-compose.override.yml`:
 
 ```yaml
 services:
@@ -208,7 +243,8 @@ eingehende Anrufe kommen über diese Verbindung zurück.
 | --- | --- | --- |
 | 5060/udp | SIP (Anmeldung beim Anbieter, eingehende Anrufe) | nur der SIP-Anbieter |
 | 10000–10099/udp | RTP (Ton der Anrufe, `rtp.conf`) | nur der SIP-Anbieter |
-| 8080/tcp | Webinterface | niemand von außen: lauscht nur auf `127.0.0.1`; von außen über einen [Reverse-Proxy](#reverse-proxy-davorsetzen) mit HTTPS, am besten auch dort nur für die eigenen Adressen |
+| 8080/tcp | Webinterface | niemand von außen: lauscht nur auf `127.0.0.1`; von außen über den [HTTPS-Proxy](#https-einschalten) |
+| 80/tcp, 443/tcp | mitgelieferter HTTPS-Proxy, nur wenn eingeschaltet | 80 von überall (Zertifikat), 443 am besten nur die eigenen Adressen |
 
 Ein offener Port 5060 wird binnen Minuten von **SIP-Scannern** aus dem ganzen Internet gefunden, die Anmeldedaten
 durchprobieren. Telerix weist sie ab (keine anonymen Anrufe, nur bekannte Gegenstellen), aber sie kosten Rechenzeit

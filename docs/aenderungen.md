@@ -112,6 +112,15 @@ der Container läuft mit `cap_drop: ALL` (plus den zum Start nötigen Fähigkeit
   hinterlegt nur den Wunsch, ausgeführt wird er außerhalb des Containers, siehe
   [Update-Knopf](sicherung-und-updates.md#update-knopf-im-webinterface)
 - Ab 0.09-mod: `update.sh` läuft nicht mehr zweimal gleichzeitig
+- **Ab 0.10-mod: Sicherung nur mit dem aktuellen Admin-Passwort** herunterladen und einspielen. Bei einem neuen
+  Registrar muss das SIP-Passwort neu eingegeben werden. Fehlversuche dabei und beim Ändern der Zugangsdaten zählen
+  zur Login-Sperre.
+- Ab 0.10-mod: Nach einer Änderung der Zugangsdaten enden alle anderen Sitzungen
+- Ab 0.10-mod: `update.sh` lädt auch die Images eigener Dienste aus `docker-compose.override.yml`, z. B. eines
+  Reverse-Proxys, siehe [Updates](sicherung-und-updates.md#updates)
+- Ab 0.10-mod: Die eigene Begrüßungsansage wird auch beim Containerstart ohne Root-Rechte verarbeitet
+- **Ab 0.10-mod: HTTPS-Proxy zum Einschalten** (Caddy) mit automatischem Zertifikat, zwei Zeilen in `.env`, siehe
+  [HTTPS einschalten](konfiguration.md#https-einschalten). Ohne diese Zeilen ändert sich nichts.
 
 ## Bekannte Einschränkungen
 
@@ -119,7 +128,7 @@ der Container läuft mit `cap_drop: ALL` (plus den zum Start nötigen Fähigkeit
 - Automatisch getestet wird gegen einen nachgebildeten SIP-Anbieter (`tests/sip-test.sh`): Registrierung,
   Abmeldung, eingehende Anrufe, Ansage, Wartemusik und Tonpegel. Echte Anrufe über das Telefonnetz deckt dieser
   Test nicht ab.
-- Die Login-Sperre zählt je Client-IP. Mit Docker Desktop oder hinter einem Proxy ohne `TELERIX_TRUSTED_PROXIES`
+- Die Login-Sperre zählt je Client-IP, bei IPv6 je /64-Netz. Mit Docker Desktop oder hinter einem Proxy ohne `TELERIX_TRUSTED_PROXIES`
   sehen alle Zugriffe gleich aus, die Sperre trifft dann alle gemeinsam.
 - Asterisk ermittelt unter Alpine (musl) die DNS-Server nicht selbst und nutzt den Resolver des Systems. Das ist
   unkritisch; ab 0.07-mod steht dazu beim Start ein Hinweis im Protokoll statt der Fehlermeldung
