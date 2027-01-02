@@ -116,6 +116,8 @@ der Container läuft mit `cap_drop: ALL` (plus den zum Start nötigen Fähigkeit
   Registrar muss das SIP-Passwort neu eingegeben werden. Fehlversuche dabei und beim Ändern der Zugangsdaten zählen
   zur Login-Sperre.
 - Ab 0.10-mod: Nach einer Änderung der Zugangsdaten enden alle anderen Sitzungen
+- Ab 0.10-mod: Die Login-Sperre zählt IPv6 je /64-Netz statt je Einzeladresse
+- Ab 0.10-mod: Alpine 3.25 mit Asterisk 22.11 (bisher 22.9) und PHP mindestens 8.4.29
 - Ab 0.10-mod: `update.sh` lädt auch die Images eigener Dienste aus `docker-compose.override.yml`, z. B. eines
   Reverse-Proxys, siehe [Updates](sicherung-und-updates.md#updates)
 - Ab 0.10-mod: Die eigene Begrüßungsansage wird auch beim Containerstart ohne Root-Rechte verarbeitet
