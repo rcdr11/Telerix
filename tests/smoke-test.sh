@@ -326,6 +326,21 @@ in_container "printf '{\"status\":\"fertig\",\"zeit\":1700000000,\"von\":\"<b>x\
 check "Rückmeldung angezeigt, HTML maskiert" 'page update.php | grep -q "erfolgreich: &lt;b&gt;x"'
 in_container "rm -f $S/update-dienst $S/update-wunsch $S/update-stand"
 
+echo "== Ansage beim Containerstart"
+# sox vorübergehend durch ein Skript ersetzen, das den Benutzer festhält
+in_container 'rm -f /tmp/sox-als-* /var/lib/telerix/sounds/ansage.stand && mv /usr/bin/sox /usr/bin/sox.echt \
+   && printf "#!/bin/sh\n: > /tmp/sox-als-\$(id -un)\nexec /usr/bin/sox.echt \"\$@\"\n" > /usr/bin/sox && chmod 755 /usr/bin/sox'
+$DC restart telerix >/dev/null 2>&1
+healthy=0
+for _ in $(seq 1 40); do
+   if [ "$(docker inspect -f '{{.State.Health.Status}}' "$($DC ps -q telerix)")" = healthy ]; then healthy=1; break; fi
+   sleep 3
+done
+check "Container nach Neustart healthy" '[ "$healthy" = 1 ]'
+check "Ansage beim Start als telerix verarbeitet, nicht als root" '[ "$(in_container "ls /tmp | grep ^sox-als-")" = sox-als-telerix ]'
+check "Ansage dabei neu erzeugt (640 telerix:asterisk)" '[ "$(in_container "stat -c %a:%U:%G /var/lib/telerix/sounds/ansage.wav16 /var/lib/telerix/sounds/ansage.stand" | sort -u)" = "640:telerix:asterisk" ]'
+in_container 'mv /usr/bin/sox.echt /usr/bin/sox; rm -f /tmp/sox-als-*'
+
 echo "== Asterisk-Neustart über das Webinterface"
 t="$(token start.php)"
 check "Neustart angestoßen" '[ "$(status --data-urlencode "csrf=$t" "$BASE/asterisk_restart.php")" = 303 ]'
@@ -393,21 +408,6 @@ throttle_client() { in_container "php84 -r 'require \"/opt/telerix/lib/auth.php\
 check "Zwei IPv6-Adressen im selben /64 zählen zusammen" '[ "$(throttle_client 2001:db8:1:2::1)" = "2001:db8:1:2::/64" ] && [ "$(throttle_client 2001:db8:1:2:a:b:c:d)" = "2001:db8:1:2::/64" ]'
 check "Anderes /64 zählt getrennt" '[ "$(throttle_client 2001:db8:1:3::1)" = "2001:db8:1:3::/64" ]'
 check "IPv4 zählt je Adresse" '[ "$(throttle_client 192.0.2.7)" = 192.0.2.7 ] && [ "$(throttle_client ::ffff:192.0.2.7)" = ::ffff:192.0.2.7 ]'
-
-echo "== Ansage beim Containerstart"
-# sox vorübergehend durch ein Skript ersetzen, das den Benutzer festhält
-in_container 'rm -f /tmp/sox-als-* /var/lib/telerix/sounds/ansage.stand && mv /usr/bin/sox /usr/bin/sox.echt \
-   && printf "#!/bin/sh\n: > /tmp/sox-als-\$(id -un)\nexec /usr/bin/sox.echt \"\$@\"\n" > /usr/bin/sox && chmod 755 /usr/bin/sox'
-$DC restart telerix >/dev/null 2>&1
-healthy=0
-for _ in $(seq 1 40); do
-   if [ "$(docker inspect -f '{{.State.Health.Status}}' "$($DC ps -q telerix)")" = healthy ]; then healthy=1; break; fi
-   sleep 3
-done
-check "Container nach Neustart healthy" '[ "$healthy" = 1 ]'
-check "Ansage beim Start als telerix verarbeitet, nicht als root" '[ "$(in_container "ls /tmp | grep ^sox-als-")" = sox-als-telerix ]'
-check "Ansage dabei neu erzeugt (640 telerix:asterisk)" '[ "$(in_container "stat -c %a:%U:%G /var/lib/telerix/sounds/ansage.wav16 /var/lib/telerix/sounds/ansage.stand" | sort -u)" = "640:telerix:asterisk" ]'
-in_container 'mv /usr/bin/sox.echt /usr/bin/sox; rm -f /tmp/sox-als-*'
 
 echo "== Rechte im Container"
 check "Kein sudo installiert" '! in_container "command -v sudo" >/dev/null'
