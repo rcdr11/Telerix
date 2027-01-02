@@ -29,7 +29,7 @@ bleiben dann unverändert. Sicherungen aus 0.06-mod lassen sich in 0.05-mod nich
 `update.sh` sichert das Volume vor jedem Update automatisch nach `backups/`. Von Hand:
 
 ```sh
-docker run --rm -v telerix_telerix-data:/data -v "$PWD":/backup alpine:3.24 \
+docker run --rm -v telerix_telerix-data:/data -v "$PWD":/backup alpine:3.25 \
   tar czf /backup/telerix-daten.tgz -C /data .
 ```
 

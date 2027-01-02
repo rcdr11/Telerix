@@ -35,7 +35,7 @@ der Container läuft mit `cap_drop: ALL` (plus den zum Start nötigen Fähigkeit
 
 ## Neu
 
-- Betrieb in Docker (Alpine 3.24, Asterisk 22, nginx, PHP 8.4) mit `install.sh`. Die Ubuntu-Skripte `Install.sh`,
+- Betrieb in Docker (Alpine 3.25, Asterisk 22, nginx, PHP 8.4) mit `install.sh`. Die Ubuntu-Skripte `Install.sh`,
   `Update.sh` und `Remove_Telerix.sh` sind entfernt.
 - Seite „Ansage“ für eine eigene Begrüßungsansage. Sie ersetzt den ungenutzten Bild-Upload `upload.php`.
 - Seiten „Sicherung“ (verschlüsseltes Backup) und „Updates“ (Prüfung auf neue Releases), dazu `update.sh`
@@ -112,6 +112,8 @@ der Container läuft mit `cap_drop: ALL` (plus den zum Start nötigen Fähigkeit
   hinterlegt nur den Wunsch, ausgeführt wird er außerhalb des Containers, siehe
   [Update-Knopf](sicherung-und-updates.md#update-knopf-im-webinterface)
 - Ab 0.09-mod: `update.sh` läuft nicht mehr zweimal gleichzeitig
+- **Ab 0.10-mod: Alpine 3.25** als Basis, damit Asterisk 22.11 statt 22.9 (Sicherheitskorrekturen). PHP 8.4, nginx 1.30 und
+  die übrigen Pakete bleiben in derselben Versionsreihe.
 
 ## Bekannte Einschränkungen
 
