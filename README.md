@@ -43,8 +43,9 @@ Danach die Nummer anrufen: Nach der Ansage läuft der Stream.
 
 ## Gut zu wissen
 
-- **Nur auf diesem Rechner erreichbar:** Das Webinterface hört nur auf `127.0.0.1`. Für den Zugriff von anderen
-  Geräten oder aus dem Internet gehört ein HTTPS-Reverse-Proxy davor, siehe [Betrieb auf einem Server](docs/konfiguration.md#betrieb-auf-einem-server).
+- **Nur auf diesem Rechner erreichbar:** Das Webinterface hört nur auf `127.0.0.1`. Für den Zugriff aus dem
+  Internet ist ein HTTPS-Proxy dabei. Er wird mit zwei Zeilen in `.env` eingeschaltet, siehe
+  [HTTPS einschalten](docs/konfiguration.md#https-einschalten).
 - **`secrets/admin_password.txt` nicht löschen.** Ohne diese Datei startet der Container nicht mehr. Das Passwort
   darin gilt nur für den allerersten Start. Danach gilt das im Webinterface gesetzte Passwort.
 - **Daten bleiben erhalten** beim Stoppen, Neustarten und bei Updates. Sie liegen im Docker-Volume

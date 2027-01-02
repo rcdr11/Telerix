@@ -119,6 +119,8 @@ der Container läuft mit `cap_drop: ALL` (plus den zum Start nötigen Fähigkeit
 - Ab 0.10-mod: `update.sh` lädt auch die Images eigener Dienste aus `docker-compose.override.yml`, z. B. eines
   Reverse-Proxys, siehe [Updates](sicherung-und-updates.md#updates)
 - Ab 0.10-mod: Die eigene Begrüßungsansage wird auch beim Containerstart ohne Root-Rechte verarbeitet
+- **Ab 0.10-mod: HTTPS-Proxy zum Einschalten** (Caddy) mit automatischem Zertifikat, zwei Zeilen in `.env`, siehe
+  [HTTPS einschalten](konfiguration.md#https-einschalten). Ohne diese Zeilen ändert sich nichts.
 
 ## Bekannte Einschränkungen
 

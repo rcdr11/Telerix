@@ -94,8 +94,8 @@ if ! docker compose build --no-cache; then
    die "Build fehlgeschlagen. Code auf den vorherigen Stand zurückgesetzt, der Container läuft unverändert weiter."
 fi
 
-# 5. Images eigener Dienste aus docker-compose.override.yml (z. B. ein Proxy)
-# aktualisieren. Ein Fehler dabei hält das Update von Telerix nicht auf.
+# 5. Images des HTTPS-Proxys (falls eingeschaltet) und eigener Dienste aus
+# docker-compose.override.yml aktualisieren. Ein Fehler dabei hält das Update von Telerix nicht auf.
 for service in $(docker compose config --services); do
    [ "$service" = telerix ] && continue
    echo "Lade aktuelles Image für den Dienst '$service'..."

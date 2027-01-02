@@ -77,6 +77,8 @@ Bei laufendem Container, im Telerix-Ordner:
 tests/smoke-test.sh    # Login, CSRF, Uploads, Stream, SIP, Ton- und Codec-Einstellungen, Ansage, Sicherung, Neustart, Dateirechte
                        # (startet Telerix einmal neu)
 tests/proxy-test.sh    # Betrieb hinter einem Reverse-Proxy (startet Telerix mehrmals neu)
+tests/https-test.sh    # mitgelieferter HTTPS-Proxy: Umleitung, Cookie, Adresse des Besuchers, Neustarts
+                       # (braucht die Ports 80 und 443, startet Telerix mehrmals neu)
 tests/sip-test.sh      # nachgebildeter SIP-Anbieter: Ansage (16/8 kHz), Anrufe, Codec-Wahl, Abmeldung, Tonpegel,
                        # Begrenzer, Präsenz, Eingangspegel, Aussetzer, Umrechnung in Asterisk
 tests/ui-test.sh       # Browser (Playwright): Schieberegler, Hauptschalter, Hörprobe mit Ladebalken und Pegeln,

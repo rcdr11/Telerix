@@ -1,0 +1,18 @@
+# Mitgelieferter HTTPS-Proxy (Caddy), siehe docs/konfiguration.md.
+# Zertifikat holen und erneuern, HTTP auf HTTPS umleiten: macht Caddy selbst.
+{
+	# Nur HTTP/1.1 und HTTP/2 (HTTP/3 bräuchte zusätzlich Port 443/udp)
+	servers {
+		protocols h1 h2
+	}
+	skip_install_trust
+}
+
+{$TELERIX_DOMAIN} {
+	header Strict-Transport-Security "max-age=31536000"
+
+	# Verbindung zu Telerix über einen Unix-Socket in einem gemeinsamen
+	# Volume. X-Forwarded-For setzt Caddy neu auf die Adresse des Besuchers;
+	# mitgeschickte Werte verwirft es.
+	reverse_proxy unix//run/telerix-web/web.sock
+}
