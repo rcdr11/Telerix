@@ -24,7 +24,14 @@ P() { COMPOSE_PROFILES=https docker compose "$@"; }
 web() { curl -sk --resolve "$DOMAIN:443:127.0.0.1" --resolve "$DOMAIN:80:127.0.0.1" -b "$JAR" -c "$JAR" "$@"; }
 code() { web -o /dev/null -w '%{http_code}' "$@"; }
 token() { web "$URL/$1" | grep -o 'name="csrf" value="[0-9a-f]*"' | head -1 | sed 's/.*value="//;s/"//'; }
-erreichbar() { for _ in $(seq 1 30); do [ "$(code "$URL/index.php")" = 200 ] && return 0; sleep 2; done; return 1; }
+# Ohne Cookies: Angemeldete leitet die Login-Seite weiter
+erreichbar() {
+   for _ in $(seq 1 30); do
+      [ "$(curl -sk --resolve "$DOMAIN:443:127.0.0.1" -o /dev/null -w '%{http_code}' "$URL/index.php")" = 200 ] && return 0
+      sleep 2
+   done
+   return 1
+}
 # Absenderadresse der Anfrage mit dieser Browserkennung im Telerix-Protokoll
 absender() { sleep 1; docker compose logs --no-log-prefix --tail 200 telerix | grep "\"$1\"" | tail -1 | cut -d' ' -f1; }
 
