@@ -337,7 +337,8 @@ for _ in $(seq 1 40); do
    sleep 3
 done
 check "Container nach Neustart healthy" '[ "$healthy" = 1 ]'
-check "Ansage beim Start als telerix verarbeitet, nicht als root" '[ "$(in_container "ls /tmp | grep ^sox-als-")" = sox-als-telerix ]'
+# Die Wartemusik (telerix-stream) startet sox dazu als asterisk
+check "Ansage beim Start als telerix verarbeitet, nicht als root" 'in_container "test -e /tmp/sox-als-telerix && ! test -e /tmp/sox-als-root"'
 check "Ansage dabei neu erzeugt (640 telerix:asterisk)" '[ "$(in_container "stat -c %a:%U:%G /var/lib/telerix/sounds/ansage.wav16 /var/lib/telerix/sounds/ansage.stand" | sort -u)" = "640:telerix:asterisk" ]'
 in_container 'mv /usr/bin/sox.echt /usr/bin/sox; rm -f /tmp/sox-als-*'
 
