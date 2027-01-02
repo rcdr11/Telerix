@@ -68,7 +68,8 @@ check "Proxy ist nicht im Netz von Telerix" '! P exec -T https-proxy wget -q -T 
 check "Proxy kann den Socket-Ordner nicht beschreiben" '! P exec -T https-proxy touch /run/telerix-web/x 2>/dev/null'
 docker compose exec -T telerix sh -c 'kill -9 $(cat /run/nginx.pid)'
 sleep 2
-check "Nach einem Absturz von nginx wieder erreichbar" erreichbar
+check "Nach einem Absturz von nginx wieder erreichbar" 'erreichbar || { docker compose logs --tail 30 telerix; docker compose exec -T telerix ps -o pid,ppid,user,args; false; }'
+check "Dabei hat supervisord nginx neu gestartet" 'docker compose exec -T telerix sh -c "kill -0 \$(cat /run/nginx.pid)"'
 docker compose up -d --force-recreate telerix >/dev/null 2>&1
 check "Nach dem Neuerzeugen von Telerix wieder erreichbar" erreichbar
 
