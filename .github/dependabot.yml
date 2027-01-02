@@ -14,7 +14,7 @@ updates:
     commit-message:
       prefix: "Basis-Image"
     ignore:
-      # Nur Korrekturversionen (3.24.4 -> 3.24.5). Ein neuer Zweig wie 3.25
+      # Nur Korrekturversionen (3.25.1 -> 3.25.2). Ein neuer Zweig wie 3.26
       # bringt andere Reihen von PHP, Asterisk und nginx mit und braucht eine
       # Umstellung von Hand.
       - dependency-name: alpine

@@ -35,7 +35,7 @@ der Container läuft mit `cap_drop: ALL` (plus den zum Start nötigen Fähigkeit
 
 ## Neu
 
-- Betrieb in Docker (Alpine 3.24, Asterisk 22, nginx, PHP 8.4) mit `install.sh`. Die Ubuntu-Skripte `Install.sh`,
+- Betrieb in Docker (Alpine 3.25, bis 0.09-mod 3.24; Asterisk 22, nginx, PHP 8.4) mit `install.sh`. Die Ubuntu-Skripte `Install.sh`,
   `Update.sh` und `Remove_Telerix.sh` sind entfernt.
 - Seite „Ansage“ für eine eigene Begrüßungsansage. Sie ersetzt den ungenutzten Bild-Upload `upload.php`.
 - Seiten „Sicherung“ (verschlüsseltes Backup) und „Updates“ (Prüfung auf neue Releases), dazu `update.sh`

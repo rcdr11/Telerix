@@ -32,7 +32,7 @@
 <h6>Auf welchen Plattformen l&auml;uft TELERIX?</h6></button>
 
 <div id="Track2" class="w3-hide w3-container w3-light-blue">
-  <p>Diese ver&auml;nderte Version l&auml;uft als Docker-Container (Alpine Linux 3.24, Asterisk 22,
+  <p>Diese ver&auml;nderte Version l&auml;uft als Docker-Container (Alpine Linux 3.25, Asterisk 22,
      nginx, PHP 8.4) &ndash; z. B. mit Docker Desktop unter Windows oder macOS oder mit Docker unter Linux.</p>
   <p>Das urspr&uuml;ngliche Telerix 0.02 war f&uuml;r Ubuntu 18.04 geschrieben.</p>
 </div>

@@ -29,9 +29,11 @@ Im Container laufen unter supervisord: Asterisk (als `asterisk`), PHP-FPM (als `
 
 ## Versionen und Build
 
-- Basis-Image per Tag und Prüfsumme im `Dockerfile` festgelegt. Neue Korrekturversionen (z. B. 3.24.4 → 3.24.5)
-  schlägt Dependabot als Pull Request vor (`.github/dependabot.yml`), ein neuer Zweig wie 3.25 bleibt Handarbeit.
-  Alpine 3.24 bekommt Sicherheitsupdates voraussichtlich bis 2028.
+- Basis-Image per Tag und Prüfsumme im `Dockerfile` festgelegt. Neue Korrekturversionen (z. B. 3.25.1 → 3.25.2)
+  schlägt Dependabot als Pull Request vor (`.github/dependabot.yml`), ein neuer Zweig wie 3.26 bleibt Handarbeit.
+- **Etwa alle sechs Monate auf den neuen Alpine-Zweig umstellen.** Alpine pflegt den Bereich `main` (Asterisk, nginx)
+  rund zwei Jahre, bei 3.25 bis November 2028. PHP, sox und mbuffer kommen aber aus `community`, und dort gibt es
+  Updates nur etwa bis zum nächsten Zweig, bei 3.25 bis Mai 2027. Termine: <https://alpinelinux.org/releases/>
 - Pakete sind nur auf ihre **Versionsreihe** festgelegt, z. B. `nginx~1.30` (jede 1.30.x) und `asterisk~22`
   (LTS-Reihe, Sicherheitsupdates bis voraussichtlich 2029). Für PHP gilt eine **Mindestversion**, `php84>=8.4.29`,
   weil ältere Versionen bekannte Sicherheitslücken enthalten (u. a. CVE-2026-109618 und CVE-2026-109619).
@@ -44,7 +46,7 @@ Im Container laufen unter supervisord: Asterisk (als `asterisk`), PHP-FPM (als `
   (`apk upgrade` im Dockerfile). Größere Sprünge, etwa Asterisk 23 oder PHP 8.5, gibt es nur durch eine Änderung im
   Dockerfile.
 - Welche Versionen gerade aktuell sind, zeigt:
-  `docker run --rm alpine:3.24 sh -c "apk update -q && apk policy asterisk php84 nginx"`
+  `docker run --rm alpine:3.25 sh -c "apk update -q && apk policy asterisk php84 nginx"`
 
 ## Monatliche Prüfung auf GitHub
 
